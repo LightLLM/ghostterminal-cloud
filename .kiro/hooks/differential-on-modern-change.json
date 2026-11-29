@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Run differential tests when modern engine changes",
+      "description": "Hook B: When modern engine code changes, run differential verification tests to catch regressions.",
+      "trigger": "PostFileSave",
+      "matcher": "backend/app/modern/.*\\.py$",
+      "action": {
+        "type": "command",
+        "command": "cd backend && .venv/Scripts/pytest tests/test_differential.py -v --tb=short -q 2>&1"
+      },
+      "timeout": 60
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Collect failure evidence when tests fail",
+      "description": "Hook E: When relevant tests fail, collect failure evidence and reproduction instructions.",
+      "trigger": "PostFileSave",
+      "matcher": "backend/tests/.*\\.py$",
+      "action": {
+        "type": "agent",
+        "prompt": "A test file in backend/tests/ was just saved. Run the full backend test suite and report:\n1. Which tests passed and which failed\n2. For any failure: the exact assertion that failed, the actual vs expected values\n3. Reproduction instructions (exact pytest command)\n4. Whether any failure relates to a business rule regression\n\nDo NOT weaken any test to make it pass. If a test is failing due to a genuine defect in the modern engine, report it as such."
+      }
+    }
+  ]
+}

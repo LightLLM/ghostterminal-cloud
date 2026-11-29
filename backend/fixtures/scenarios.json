@@ -1,0 +1,238 @@
+{
+  "version": "1.0.0",
+  "description": "GhostTerminal Verification Scenario Suite",
+  "scenarios": [
+    {
+      "id": "S001",
+      "description": "Normal stock receive — single item",
+      "rules": ["R008", "R011"],
+      "operations": [
+        {"command": "INV RECV BOLT-M12 100 A1"}
+      ],
+      "expected_outcome": "accepted"
+    },
+    {
+      "id": "S002",
+      "description": "Normal stock issue — sufficient stock",
+      "rules": ["R001", "R009"],
+      "operations": [
+        {"command": "INV ISSU BOLT-M12 50 A1"}
+      ],
+      "expected_outcome": "accepted"
+    },
+    {
+      "id": "S003",
+      "description": "Insufficient stock issue — should reject",
+      "rules": ["R001"],
+      "operations": [
+        {"command": "INV ISSU BOLT-M12 9999 A1"}
+      ],
+      "expected_outcome": "rejected"
+    },
+    {
+      "id": "S004",
+      "description": "Unknown item issue — should reject",
+      "rules": ["R002"],
+      "operations": [
+        {"command": "INV ISSU UNKNOWN1 10 A1"}
+      ],
+      "expected_outcome": "rejected"
+    },
+    {
+      "id": "S005",
+      "description": "Unknown item receive — should reject",
+      "rules": ["R002"],
+      "operations": [
+        {"command": "INV RECV UNKNOWN1 10 A1"}
+      ],
+      "expected_outcome": "rejected"
+    },
+    {
+      "id": "S006",
+      "description": "Invalid location receive — should reject",
+      "rules": ["R004"],
+      "operations": [
+        {"command": "INV RECV BOLT-M12 10 Z9"}
+      ],
+      "expected_outcome": "rejected"
+    },
+    {
+      "id": "S007",
+      "description": "Invalid location issue — should reject",
+      "rules": ["R004"],
+      "operations": [
+        {"command": "INV ISSU BOLT-M12 10 Z9"}
+      ],
+      "expected_outcome": "rejected"
+    },
+    {
+      "id": "S008",
+      "description": "Zero quantity issue — should reject",
+      "rules": ["R011"],
+      "operations": [
+        {"command": "INV ISSU BOLT-M12 0 A1"}
+      ],
+      "expected_outcome": "rejected"
+    },
+    {
+      "id": "S009",
+      "description": "Zero quantity receive — should reject",
+      "rules": ["R011"],
+      "operations": [
+        {"command": "INV RECV BOLT-M12 0 A1"}
+      ],
+      "expected_outcome": "rejected"
+    },
+    {
+      "id": "S010",
+      "description": "Negative quantity issue — should reject",
+      "rules": ["R011"],
+      "operations": [
+        {"command": "INV ISSU BOLT-M12 -5 A1"}
+      ],
+      "expected_outcome": "rejected"
+    },
+    {
+      "id": "S011",
+      "description": "Negative quantity receive — should reject",
+      "rules": ["R011"],
+      "operations": [
+        {"command": "INV RECV BOLT-M12 -5 A1"}
+      ],
+      "expected_outcome": "rejected"
+    },
+    {
+      "id": "S012",
+      "description": "Exact stock boundary — issue all available",
+      "rules": ["R001", "R009"],
+      "operations": [
+        {"command": "INV ISSU BOLT-M12 500 A1"}
+      ],
+      "expected_outcome": "accepted"
+    },
+    {
+      "id": "S013",
+      "description": "Over-boundary issue — one more than available",
+      "rules": ["R001"],
+      "operations": [
+        {"command": "INV ISSU BOLT-M12 501 A1"}
+      ],
+      "expected_outcome": "rejected"
+    },
+    {
+      "id": "S014",
+      "description": "Internal transfer — conserves inventory",
+      "rules": ["R005", "R003", "R004"],
+      "operations": [
+        {"command": "INV TRNF BOLT-M12 100 A1 B4"}
+      ],
+      "expected_outcome": "accepted"
+    },
+    {
+      "id": "S015",
+      "description": "Transfer insufficient quantity — should reject",
+      "rules": ["R003"],
+      "operations": [
+        {"command": "INV TRNF BOLT-M12 9999 A1 B4"}
+      ],
+      "expected_outcome": "rejected"
+    },
+    {
+      "id": "S016",
+      "description": "Transfer invalid destination — should reject",
+      "rules": ["R004"],
+      "operations": [
+        {"command": "INV TRNF BOLT-M12 10 A1 Z9"}
+      ],
+      "expected_outcome": "rejected"
+    },
+    {
+      "id": "S017",
+      "description": "Rejected operations preserve state — issue rejection, then verify",
+      "rules": ["R007"],
+      "operations": [
+        {"command": "INV ISSU BOLT-M12 9999 A1"},
+        {"command": "INV SHOW BOLT-M12"}
+      ],
+      "expected_outcome": "first_rejected_state_preserved"
+    },
+    {
+      "id": "S018",
+      "description": "Sequential operations — receive then issue",
+      "rules": ["R008", "R009", "R001"],
+      "operations": [
+        {"command": "INV RECV BOLT-M12 100 A1"},
+        {"command": "INV ISSU BOLT-M12 150 A1"}
+      ],
+      "expected_outcome": "both_accepted"
+    },
+    {
+      "id": "S019",
+      "description": "Reconciliation after valid transactions",
+      "rules": ["R012"],
+      "operations": [
+        {"command": "INV RECV BOLT-M8 50 A2"},
+        {"command": "INV ISSU BOLT-M8 20 A2"},
+        {"command": "RCN CHECK"}
+      ],
+      "expected_outcome": "reconciliation_clean"
+    },
+    {
+      "id": "S020",
+      "description": "Transaction history records operations",
+      "rules": ["R010"],
+      "operations": [
+        {"command": "INV RECV BRNG-608 10 B1"},
+        {"command": "TXN HIST 5"}
+      ],
+      "expected_outcome": "history_contains_tx"
+    },
+    {
+      "id": "S021",
+      "description": "Non-numeric quantity — should reject",
+      "rules": ["R011"],
+      "operations": [
+        {"command": "INV ISSU BOLT-M12 MANY A1"}
+      ],
+      "expected_outcome": "rejected"
+    },
+    {
+      "id": "S022",
+      "description": "Float quantity — should reject",
+      "rules": ["R011"],
+      "operations": [
+        {"command": "INV RECV BOLT-M12 1.5 A1"}
+      ],
+      "expected_outcome": "rejected"
+    },
+    {
+      "id": "S023",
+      "description": "Multiple items — independent stock management",
+      "rules": ["R001", "R009"],
+      "operations": [
+        {"command": "INV ISSU BOLT-M12 100 A1"},
+        {"command": "INV ISSU BOLT-M8 200 A2"},
+        {"command": "INV LIST"}
+      ],
+      "expected_outcome": "both_accepted_independently"
+    },
+    {
+      "id": "S024",
+      "description": "Adjustment to valid positive quantity",
+      "rules": ["R001"],
+      "operations": [
+        {"command": "INV ADJT BOLT-M12 250"}
+      ],
+      "expected_outcome": "accepted"
+    },
+    {
+      "id": "S025",
+      "description": "Adjustment to zero — allowed boundary",
+      "rules": ["R001"],
+      "operations": [
+        {"command": "INV ADJT BOLT-M12 0"}
+      ],
+      "expected_outcome": "accepted"
+    }
+  ]
+}

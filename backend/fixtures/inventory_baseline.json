@@ -1,0 +1,142 @@
+{
+  "version": "1.0.0",
+  "description": "ACME Manufacturing Plant 3 — Baseline Inventory Dataset",
+  "fingerprint": "BASELINE-V1-2026",
+  "items": [
+    {
+      "item_id": "BOLT-M12",
+      "description": "M12 Hex Bolt Galvanized 50mm",
+      "unit": "EACH",
+      "location": "A1",
+      "quantity": 500,
+      "reorder_point": 100,
+      "max_quantity": 2000
+    },
+    {
+      "item_id": "BOLT-M8",
+      "description": "M8 Hex Bolt Zinc 30mm",
+      "unit": "EACH",
+      "location": "A2",
+      "quantity": 1000,
+      "reorder_point": 200,
+      "max_quantity": 5000
+    },
+    {
+      "item_id": "BRNG-608",
+      "description": "Ball Bearing 608-2RS 8x22x7mm",
+      "unit": "EACH",
+      "location": "B1",
+      "quantity": 150,
+      "reorder_point": 50,
+      "max_quantity": 500
+    },
+    {
+      "item_id": "BRNG-6204",
+      "description": "Ball Bearing 6204-2RS 20x47x14",
+      "unit": "EACH",
+      "location": "B2",
+      "quantity": 80,
+      "reorder_point": 20,
+      "max_quantity": 300
+    },
+    {
+      "item_id": "CABL-3CORE",
+      "description": "3-Core Cable 1.5mm2 Per Meter",
+      "unit": "MTR",
+      "location": "C1",
+      "quantity": 300,
+      "reorder_point": 50,
+      "max_quantity": 1000
+    },
+    {
+      "item_id": "CABL-COAX",
+      "description": "Coaxial Cable RG6 Per Meter",
+      "unit": "MTR",
+      "location": "C2",
+      "quantity": 200,
+      "reorder_point": 40,
+      "max_quantity": 800
+    },
+    {
+      "item_id": "FILT-OIL",
+      "description": "Oil Filter Industrial Grade",
+      "unit": "EACH",
+      "location": "D1",
+      "quantity": 24,
+      "reorder_point": 5,
+      "max_quantity": 100
+    },
+    {
+      "item_id": "FILT-AIR",
+      "description": "Air Filter HEPA Industrial",
+      "unit": "EACH",
+      "location": "D2",
+      "quantity": 12,
+      "reorder_point": 3,
+      "max_quantity": 50
+    },
+    {
+      "item_id": "GSKT-RBRA",
+      "description": "Rubber Gasket Ring Assorted",
+      "unit": "EACH",
+      "location": "A3",
+      "quantity": 400,
+      "reorder_point": 80,
+      "max_quantity": 1500
+    },
+    {
+      "item_id": "LUBR-SAE30",
+      "description": "SAE-30 Motor Oil 1L Bottle",
+      "unit": "LTR",
+      "location": "D3",
+      "quantity": 60,
+      "reorder_point": 10,
+      "max_quantity": 200
+    },
+    {
+      "item_id": "PIPE-STEEL",
+      "description": "Steel Pipe 25mm Diameter 1m",
+      "unit": "MTR",
+      "location": "C3",
+      "quantity": 50,
+      "reorder_point": 10,
+      "max_quantity": 200
+    },
+    {
+      "item_id": "SEAL-ORING",
+      "description": "O-Ring Seal BUNA-N 50mm",
+      "unit": "EACH",
+      "location": "A4",
+      "quantity": 600,
+      "reorder_point": 100,
+      "max_quantity": 2000
+    },
+    {
+      "item_id": "SPKT-40T",
+      "description": "Sprocket 40-Tooth Roller Chain",
+      "unit": "EACH",
+      "location": "B3",
+      "quantity": 20,
+      "reorder_point": 5,
+      "max_quantity": 80
+    },
+    {
+      "item_id": "VLVE-BALL",
+      "description": "Ball Valve 25mm Stainless",
+      "unit": "EACH",
+      "location": "D4",
+      "quantity": 15,
+      "reorder_point": 3,
+      "max_quantity": 60
+    },
+    {
+      "item_id": "WIRE-AWG12",
+      "description": "AWG-12 Copper Wire Per Meter",
+      "unit": "MTR",
+      "location": "C4",
+      "quantity": 500,
+      "reorder_point": 100,
+      "max_quantity": 2000
+    }
+  ]
+}

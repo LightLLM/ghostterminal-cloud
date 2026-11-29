@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Flag legacy baseline modifications",
+      "description": "Hook C: When legacy reference files change, inject a warning to review the modification carefully.",
+      "trigger": "PostFileSave",
+      "matcher": "backend/app/legacy/.*\\.py$",
+      "action": {
+        "type": "agent",
+        "prompt": "IMPORTANT: A file in backend/app/legacy/ was just modified. The legacy engine is the immutable reference baseline for GhostTerminal. Modifications must be reviewed carefully. Check whether this change:\n1. Fixes a genuine bug that should be documented in docs/KNOWN_LIMITATIONS.md\n2. Accidentally conceals a modern engine defect (NOT allowed)\n3. Changes the business rule contract (requires updating business_rules.py and affected tests)\n\nReport what was changed and whether it is safe to proceed."
+      }
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Run mutation and property tests when verification logic changes",
+      "description": "Hook D: When verification logic changes, run property-based and mutation tests.",
+      "trigger": "PostFileSave",
+      "matcher": "backend/app/verification/.*\\.py$",
+      "action": {
+        "type": "command",
+        "command": "cd backend && .venv/Scripts/pytest tests/test_mutation_lab.py tests/test_property_based.py -v --tb=short -q 2>&1"
+      },
+      "timeout": 90
+    }
+  ]
+}
