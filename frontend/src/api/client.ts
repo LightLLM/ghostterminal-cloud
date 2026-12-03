@@ -12,13 +12,25 @@ import type {
 
 const BASE = (import.meta as { env?: { VITE_API_BASE?: string } }).env?.VITE_API_BASE ?? ''  // proxied in dev, absolute in prod
 
+// Each browser tab gets its own server-side session (terminal state + active
+// mutations), so visitors of the shared public demo never interfere.
+const SESSION_KEY = 'ghostterminal.session'
+function sessionId(): string {
+  let id = sessionStorage.getItem(SESSION_KEY)
+  if (!id) {
+    id = (crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`).replace(/[^A-Za-z0-9_-]/g, '')
+    sessionStorage.setItem(SESSION_KEY, id)
+  }
+  return id
+}
+
 async function request<T>(
   path: string,
   options?: RequestInit,
 ): Promise<T> {
   const res = await fetch(`${BASE}${path}`, {
-    headers: { 'Content-Type': 'application/json' },
     ...options,
+    headers: { 'Content-Type': 'application/json', 'X-Session-Id': sessionId() },
   })
   if (!res.ok) {
     const text = await res.text()

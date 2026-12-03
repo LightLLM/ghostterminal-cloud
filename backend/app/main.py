@@ -20,19 +20,27 @@ Endpoints:
 """
 import json
 import os
+import re
+from collections import OrderedDict
+from dataclasses import dataclass, field
 import uuid
 from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
 from typing import Optional
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from .config import settings
 from .legacy.engine import LegacyEngine, BANNER
-from .modern.engine import ModernEngine, get_active_mutations
+from .modern.engine import (
+    ModernEngine,
+    default_mutation_scope,
+    get_active_mutations,
+    use_mutation_scope,
+)
 from .modern.models import (
     AdjustRequest,
     IssueRequest,
@@ -71,12 +79,68 @@ app.add_middleware(
 #  State                                                              #
 # ------------------------------------------------------------------ #
 
-# Single-session legacy engine (demo mode)
-_legacy_engine = LegacyEngine()
-_modern_engine = ModernEngine()
 _mutation_lab = MutationLab()
 _fixture_data: list[dict] = []
 _fixture_version: str = "1.0.0"
+
+
+@dataclass
+class Session:
+    """One visitor's interactive state: both engines plus their mutation set.
+
+    The public demo is used by many people at once (e.g. hackathon judges).
+    Each browser tab sends its own X-Session-Id, so activating M001 in one
+    tab never makes another visitor's verification diverge. Requests without
+    a session id share the "default" session, which preserves the original
+    single-session behaviour for curl, scripts and the test suite.
+    """
+    legacy: LegacyEngine
+    modern: ModernEngine
+    mutations: set[str] = field(default_factory=set)
+
+
+_MAX_SESSIONS = 500
+_SESSION_ID_RE = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
+_sessions: "OrderedDict[str, Session]" = OrderedDict()
+
+
+def _fresh_engines() -> tuple[LegacyEngine, ModernEngine]:
+    legacy = LegacyEngine()
+    legacy.load_fixture(_fixture_data)
+    modern = ModernEngine()
+    modern.load_fixture(_fixture_data)
+    return legacy, modern
+
+
+def _new_session(sid: str) -> Session:
+    legacy, modern = _fresh_engines()
+    # The default session shares the process-wide mutation set used when no
+    # scope is bound, so module-level helpers and the API stay consistent.
+    mutations = default_mutation_scope() if sid == "default" else set()
+    return Session(legacy=legacy, modern=modern, mutations=mutations)
+
+
+async def _session(x_session_id: Optional[str] = Header(None)) -> Session:
+    """Resolve (or create) the caller's session and bind its mutation scope.
+
+    Async on purpose: FastAPI runs async dependencies in the endpoint's own
+    task, so the ContextVar bound here is visible to the endpoint body.
+    """
+    sid = x_session_id if x_session_id and _SESSION_ID_RE.match(x_session_id) else "default"
+    sess = _sessions.get(sid)
+    if sess is None:
+        sess = _new_session(sid)
+        _sessions[sid] = sess
+        while len(_sessions) > _MAX_SESSIONS:
+            oldest = next(iter(_sessions))
+            if oldest == "default":
+                _sessions.move_to_end("default")
+                continue
+            _sessions.pop(oldest)
+    else:
+        _sessions.move_to_end(sid)
+    use_mutation_scope(sess.mutations)
+    return sess
 
 
 def _load_fixtures():
@@ -91,12 +155,13 @@ def _load_fixtures():
         _fixture_data = []
 
 
-def _reset_engines():
-    global _legacy_engine, _modern_engine
-    _legacy_engine = LegacyEngine()
-    _legacy_engine.load_fixture(_fixture_data)
-    _modern_engine = ModernEngine()
-    _modern_engine.load_fixture(_fixture_data)
+def _reset_engines(sess: Optional[Session] = None):
+    """Reset one session's engines, or (at startup) drop all sessions."""
+    if sess is None:
+        _sessions.clear()
+        _sessions["default"] = _new_session("default")
+        return
+    sess.legacy, sess.modern = _fresh_engines()
 
 
 # ------------------------------------------------------------------ #
@@ -104,7 +169,7 @@ def _reset_engines():
 # ------------------------------------------------------------------ #
 
 @app.get("/health")
-async def health():
+async def health(s: Session = Depends(_session)):
     return {
         "status": "ok",
         "version": settings.app_version,
@@ -123,27 +188,27 @@ class CommandRequest(BaseModel):
 
 
 @app.post("/api/legacy/command")
-async def legacy_command(req: CommandRequest):
+async def legacy_command(req: CommandRequest, s: Session = Depends(_session)):
     if req.reset:
-        _reset_engines()
-    output = _legacy_engine.execute(req.command)
+        _reset_engines(s)
+    output = s.legacy.execute(req.command)
     return {
         "command": req.command,
         "output": output,
-        "tx_count": len(_legacy_engine.state.transactions),
+        "tx_count": len(s.legacy.state.transactions),
     }
 
 
 @app.post("/api/legacy/reset")
-async def legacy_reset():
-    _reset_engines()
+async def legacy_reset(s: Session = Depends(_session)):
+    _reset_engines(s)
     return {"status": "reset", "output": BANNER}
 
 
 @app.get("/api/legacy/items")
-async def legacy_items(location: Optional[str] = Query(None)):
+async def legacy_items(location: Optional[str] = Query(None), s: Session = Depends(_session)):
     items = []
-    for item in sorted(_legacy_engine.state.items.values(), key=lambda x: x.item_id):
+    for item in sorted(s.legacy.state.items.values(), key=lambda x: x.item_id):
         if location and item.location != location.upper():
             continue
         items.append({
@@ -163,34 +228,34 @@ async def legacy_items(location: Optional[str] = Query(None)):
 # ------------------------------------------------------------------ #
 
 @app.post("/api/modern/receive")
-async def modern_receive(req: ReceiveRequest):
-    return _modern_engine.receive(req).model_dump()
+async def modern_receive(req: ReceiveRequest, s: Session = Depends(_session)):
+    return s.modern.receive(req).model_dump()
 
 
 @app.post("/api/modern/issue")
-async def modern_issue(req: IssueRequest):
-    return _modern_engine.issue(req).model_dump()
+async def modern_issue(req: IssueRequest, s: Session = Depends(_session)):
+    return s.modern.issue(req).model_dump()
 
 
 @app.post("/api/modern/transfer")
-async def modern_transfer(req: TransferRequest):
-    return _modern_engine.transfer(req).model_dump()
+async def modern_transfer(req: TransferRequest, s: Session = Depends(_session)):
+    return s.modern.transfer(req).model_dump()
 
 
 @app.post("/api/modern/adjust")
-async def modern_adjust(req: AdjustRequest):
-    return _modern_engine.adjust(req).model_dump()
+async def modern_adjust(req: AdjustRequest, s: Session = Depends(_session)):
+    return s.modern.adjust(req).model_dump()
 
 
 @app.get("/api/modern/items")
-async def modern_items(location: Optional[str] = Query(None)):
-    items = _modern_engine.list_items(location)
+async def modern_items(location: Optional[str] = Query(None), s: Session = Depends(_session)):
+    items = s.modern.list_items(location)
     return {"items": [i.model_dump() for i in items]}
 
 
 @app.get("/api/modern/transactions")
-async def modern_transactions(limit: int = Query(20, ge=1, le=1000)):
-    txns = _modern_engine.get_transactions(limit)
+async def modern_transactions(limit: int = Query(20, ge=1, le=1000), s: Session = Depends(_session)):
+    txns = s.modern.get_transactions(limit)
     return {
         "transactions": [
             {
@@ -203,15 +268,14 @@ async def modern_transactions(limit: int = Query(20, ge=1, le=1000)):
 
 
 @app.get("/api/modern/reconcile")
-async def modern_reconcile():
-    return _modern_engine.reconcile().model_dump()
+async def modern_reconcile(s: Session = Depends(_session)):
+    return s.modern.reconcile().model_dump()
 
 
 @app.post("/api/modern/reset")
-async def modern_reset():
-    global _modern_engine
-    _modern_engine = ModernEngine()
-    _modern_engine.load_fixture(_fixture_data)
+async def modern_reset(s: Session = Depends(_session)):
+    s.modern = ModernEngine()
+    s.modern.load_fixture(_fixture_data)
     return {"status": "reset"}
 
 
@@ -225,7 +289,7 @@ class VerifyRequest(BaseModel):
 
 
 @app.post("/api/verify/run")
-async def verify_run(req: VerifyRequest):
+async def verify_run(req: VerifyRequest, s: Session = Depends(_session)):
     scenarios_path = Path(settings.fixtures_path) / "scenarios.json"
     with open(scenarios_path) as f:
         suite = json.load(f)
@@ -313,7 +377,7 @@ class MutationAction(BaseModel):
 
 
 @app.get("/api/mutations/list")
-async def list_mutations():
+async def list_mutations(s: Session = Depends(_session)):
     specs = _mutation_lab.list_all()
     active = set(get_active_mutations())
     return {
@@ -337,7 +401,7 @@ async def list_mutations():
 
 
 @app.post("/api/mutations/activate")
-async def activate_mutation(req: MutationAction):
+async def activate_mutation(req: MutationAction, s: Session = Depends(_session)):
     if req.mutation_id not in settings.allowed_mutation_ids:
         raise HTTPException(status_code=400, detail="Mutation ID not in allowlist")
     success = _mutation_lab.activate(req.mutation_id)
@@ -347,7 +411,7 @@ async def activate_mutation(req: MutationAction):
 
 
 @app.post("/api/mutations/deactivate")
-async def deactivate_mutation(req: MutationAction):
+async def deactivate_mutation(req: MutationAction, s: Session = Depends(_session)):
     if req.mutation_id not in settings.allowed_mutation_ids:
         raise HTTPException(status_code=400, detail="Mutation ID not in allowlist")
     _mutation_lab.deactivate(req.mutation_id)
@@ -355,7 +419,7 @@ async def deactivate_mutation(req: MutationAction):
 
 
 @app.post("/api/mutations/clear")
-async def clear_mutations():
+async def clear_mutations(s: Session = Depends(_session)):
     _mutation_lab.clear_all()
     return {"status": "cleared", "active": []}
 
@@ -382,7 +446,7 @@ async def get_rule(rule_id: str):
 # ------------------------------------------------------------------ #
 
 @app.post("/api/report/generate")
-async def generate_report():
+async def generate_report(s: Session = Depends(_session)):
     scenarios_path = Path(settings.fixtures_path) / "scenarios.json"
     with open(scenarios_path) as f:
         suite = json.load(f)
@@ -410,6 +474,6 @@ async def generate_report():
             "Fingerprint equality proves matching serialized results for this scenario suite only.",
             "It does not constitute formal equivalence proof.",
             "Property-based tests are bounded (max 100 examples by default).",
-            "Mutation M004 has limited detectability in the single-location inventory model.",
+            "Each item occupies a single location; multi-bay conservation is not modelled.",
         ],
     }

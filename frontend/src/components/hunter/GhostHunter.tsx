@@ -11,7 +11,7 @@ import Panel from '../shared/Panel'
 
 export default function GhostHunter() {
   const [mutations, setMutations] = useState<MutationSpec[]>([])
-  const [selected, setSelected] = useState<MutationSpec | null>(null)
+  const [selectedId, setSelectedId] = useState<string | null>(null)
   const [report, setReport] = useState<VerificationReport | null>(null)
   const [verifying, setVerifying] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -70,6 +70,8 @@ export default function GhostHunter() {
     }
   }
 
+  // Derive from the latest server state so `active` never goes stale after toggling
+  const selected = mutations.find(m => m.id === selectedId) ?? null
   const activeMutations = mutations.filter(m => m.active)
   const detected = report
     ? report.diverged_scenarios > 0
@@ -118,7 +120,7 @@ export default function GhostHunter() {
         {mutations.map(m => (
           <div
             key={m.id}
-            onClick={() => setSelected(m)}
+            onClick={() => setSelectedId(m.id)}
             style={{
               padding: '12px 16px',
               borderBottom: '1px solid var(--border-dark)',

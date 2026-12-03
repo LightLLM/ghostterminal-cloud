@@ -10,6 +10,7 @@ differential verification.
 import copy
 import hashlib
 import json
+from contextvars import ContextVar
 from datetime import datetime
 from typing import Optional
 
@@ -33,8 +34,54 @@ VALID_LOCATIONS = {
     for bay in range(1, 9)
 }
 
-# Active mutations (populated by MutationLab)
-_active_mutations: set[str] = set()
+# Active mutations (populated by MutationLab).
+#
+# The set is scoped per visitor session: the API binds the caller's own
+# set via `use_mutation_scope()` so that one visitor activating M001 on a
+# shared public deployment never affects another visitor's verification.
+# When no scope is bound (CLI, unit tests, requests without a session id)
+# the process-wide default set is used, preserving the original behaviour.
+_default_mutations: set[str] = set()
+_mutation_scope: ContextVar[Optional[set[str]]] = ContextVar("mutation_scope", default=None)
+
+
+class _ActiveMutations:
+    """Set-like proxy to the mutation set of the current session."""
+
+    @staticmethod
+    def _current() -> set[str]:
+        scoped = _mutation_scope.get()
+        return _default_mutations if scoped is None else scoped
+
+    def __contains__(self, mutation_id: object) -> bool:
+        return mutation_id in self._current()
+
+    def __iter__(self):
+        return iter(set(self._current()))
+
+    def __len__(self) -> int:
+        return len(self._current())
+
+    def add(self, mutation_id: str) -> None:
+        self._current().add(mutation_id)
+
+    def discard(self, mutation_id: str) -> None:
+        self._current().discard(mutation_id)
+
+    def clear(self) -> None:
+        self._current().clear()
+
+
+_active_mutations = _ActiveMutations()
+
+
+def use_mutation_scope(scope: set[str]) -> None:
+    """Bind `scope` as the active-mutation set for the current request context."""
+    _mutation_scope.set(scope)
+
+
+def default_mutation_scope() -> set[str]:
+    return _default_mutations
 
 
 def activate_mutation(mutation_id: str):

@@ -65,7 +65,7 @@ MUTATIONS: dict[str, MutationSpec] = {
     ),
     "M004": MutationSpec(
         id="M004",
-        name="Credit Transfer Destination Without Debiting Source",
+        name="Location Never Updated On Transfer",
         description="Transfer records the transaction but never updates the item's location — the source bay is never released.",
         affected_rule="R005",
         affected_method="ModernEngine.transfer",
@@ -129,8 +129,8 @@ class MutationLab:
     # Allowed mutation IDs — prevents arbitrary code injection
     ALLOWED_MUTATIONS = set(MUTATIONS.keys())
 
-    def __init__(self):
-        self._active: set[str] = set()
+    # Active state lives in the modern engine's session-scoped mutation set,
+    # so the lab is stateless and safe to share across visitor sessions.
 
     def activate(self, mutation_id: str) -> bool:
         """Activate a mutation. Returns False if ID is not in allowlist."""
@@ -138,7 +138,6 @@ class MutationLab:
             return False
         from ..modern.engine import activate_mutation
         activate_mutation(mutation_id)
-        self._active.add(mutation_id)
         return True
 
     def deactivate(self, mutation_id: str) -> bool:
@@ -146,16 +145,15 @@ class MutationLab:
             return False
         from ..modern.engine import deactivate_mutation
         deactivate_mutation(mutation_id)
-        self._active.discard(mutation_id)
         return True
 
     def clear_all(self):
         from ..modern.engine import clear_mutations
         clear_mutations()
-        self._active = set()
 
     def get_active(self) -> list[str]:
-        return list(self._active)
+        from ..modern.engine import get_active_mutations
+        return sorted(get_active_mutations())
 
     def get_spec(self, mutation_id: str) -> Optional[MutationSpec]:
         return MUTATIONS.get(mutation_id)

@@ -146,10 +146,10 @@ class LegacyEngine:
             return f"ERR: INVALID LOCATION '{location_filter}'. VALID: A1-D8"
 
         header = (
-            f"{'ITEM-ID':<8} {'DESCRIPTION':<30} {'UNIT':<4} {'LOC':<6} "
+            f"{'ITEM-ID':<10} {'DESCRIPTION':<30} {'UNIT':<4} {'LOC':<6} "
             f"{'QTY':>8} {'REORD':>6} {'MAX':>6}\n"
         )
-        separator = "-" * 72 + "\n"
+        separator = "-" * 76 + "\n"
         lines = [header, separator]
 
         items = self.state.items.values()
@@ -390,14 +390,14 @@ class LegacyEngine:
             return "NO TRANSACTIONS RECORDED.\n"
 
         header = (
-            f"{'TX-ID':<18} {'TIMESTAMP':<17} {'OP':<4} {'ITEM':<8} "
+            f"{'TX-ID':<18} {'TIMESTAMP':<17} {'OP':<4} {'ITEM':<10} "
             f"{'QTY':>8} {'FROM':<6} {'TO':<6} {'STATUS':<6}\n"
         )
-        sep = "-" * 80 + "\n"
+        sep = "-" * 82 + "\n"
         lines = [header, sep]
         for t in txns:
             lines.append(
-                f"{t.tx_id:<18} {t.timestamp:<17} {t.operation:<4} {t.item_id:<8} "
+                f"{t.tx_id:<18} {t.timestamp:<17} {t.operation:<4} {t.item_id:<10} "
                 f"{t.quantity:>8} {t.location_from:<6} {t.location_to:<6} {t.status:<6}\n"
             )
         lines.append(sep)

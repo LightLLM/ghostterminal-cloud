@@ -22,12 +22,12 @@ class LegacyItem:
     def to_record(self) -> str:
         """Render as a fixed-width terminal record line."""
         return (
-            f"{self.item_id:<8}"
-            f"{self.description:<30}"
-            f"{self.unit:<4}"
-            f"{self.location:<6}"
-            f"{self.quantity:>8}"
-            f"{self.reorder_point:>6}"
+            f"{self.item_id:<10} "
+            f"{self.description[:30]:<30} "
+            f"{self.unit:<4} "
+            f"{self.location:<6} "
+            f"{self.quantity:>8} "
+            f"{self.reorder_point:>6} "
             f"{self.max_quantity:>6}"
         )
 

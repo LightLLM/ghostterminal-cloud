@@ -442,3 +442,39 @@ def test_w10_report_with_active_mutation(client):
         assert body["diverged_scenarios"] > 0
     finally:
         client.post("/api/mutations/clear")
+
+
+# ------------------------------------------------------------------ #
+#  W11: Per-visitor session isolation (shared public deployment)     #
+# ------------------------------------------------------------------ #
+
+JUDGE_A = {"X-Session-Id": "judge-a-0000000001"}
+JUDGE_B = {"X-Session-Id": "judge-b-0000000002"}
+
+
+def test_w11_mutation_in_one_session_does_not_leak(client):
+    client.post("/api/mutations/activate", json={"mutation_id": "M001"}, headers=JUDGE_A)
+    try:
+        a = client.post("/api/verify/run", json={"scenario_ids": ["S003"]}, headers=JUDGE_A).json()
+        b = client.post("/api/verify/run", json={"scenario_ids": ["S003"]}, headers=JUDGE_B).json()
+        assert a["diverged_scenarios"] == 1 and a["active_mutations"] == ["M001"]
+        assert b["diverged_scenarios"] == 0 and b["active_mutations"] == []
+        assert client.get("/api/mutations/list", headers=JUDGE_B).json()["active"] == []
+        assert client.get("/health").json()["active_mutations"] == []  # default session untouched
+    finally:
+        client.post("/api/mutations/clear", headers=JUDGE_A)
+    assert client.get("/api/mutations/list", headers=JUDGE_A).json()["active"] == []
+
+
+def test_w11_terminal_state_is_per_session(client):
+    client.post("/api/legacy/reset", headers=JUDGE_A)
+    client.post("/api/legacy/reset", headers=JUDGE_B)
+    client.post("/api/legacy/command", json={"command": "INV ISSU BOLT-M12 50 A1"}, headers=JUDGE_A)
+    qa = {i["item_id"]: i["quantity"] for i in client.get("/api/legacy/items", headers=JUDGE_A).json()["items"]}
+    qb = {i["item_id"]: i["quantity"] for i in client.get("/api/legacy/items", headers=JUDGE_B).json()["items"]}
+    assert qa["BOLT-M12"] == qb["BOLT-M12"] - 50
+
+
+def test_w11_malformed_session_id_falls_back_to_default(client):
+    res = client.get("/api/mutations/list", headers={"X-Session-Id": "../../etc"})
+    assert res.status_code == 200
