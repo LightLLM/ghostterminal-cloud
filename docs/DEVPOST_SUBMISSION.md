@@ -33,17 +33,23 @@ The demonstration is executable end-to-end: no scripted results, no fake verific
 
 ## How We Built It
 
-**Kiro was used throughout:**
-- 7 spec groups (requirements → design → tasks) covering every functional area
-- 5 steering files providing persistent project context (architecture, tech stack, verification philosophy, coding standards, product vision)
-- 4 agent hooks automating quality gates (flag legacy baseline changes, run differential tests on modern engine changes, run mutation+property tests on verification logic changes, collect failure evidence on test file saves)
-- Entire implementation built through Kiro's autonomous development session
+**Spec-driven with Kiro.** GhostTerminal's claim, "the business rules survived", is only credible if the rules are written down independently of both implementations. So we wrote them first:
+
+- **7 specs** (requirements with `WHEN … THE SYSTEM SHALL …` acceptance criteria → design → task checklists). The 12 business rules are defined once in SPEC 01, implemented twice (legacy oracle + independent modern engine), checked by Hypothesis properties (SPEC 04), and attacked by 7 mutations (SPEC 05). When an audit found 3 mutations slipping past the verifier, we strengthened the comparison and published **SPEC 03 revision 2**. The tests were never weakened. Detection went from 5/7 to 7/7.
+- **5 steering files.** The most important is `verification-philosophy.md` (always included): never fabricate results, never weaken a test, never modify the oracle to hide a defect, always report the denominator. `coding-standards.md` uses `fileMatch` so it only loads when editing code.
+- **4 agent hooks on file save:**
+  - modern engine → run the differential suite;
+  - verifier → run mutation + property tests;
+  - legacy oracle → agent review guard (bug fix vs. forbidden concealment);
+  - tests → failure-evidence collector with exact repro commands.
+- **Property-based testing:** five Hypothesis properties (no negative stock, transfer conservation, rejection preserves state, deterministic replay, engines agree) run against both engines.
+- **Handoff:** when Kiro credits ran low, final release hardening (per-visitor sessions, a UI state bug, deployment) was finished with Claude Code against the same `.kiro` specs and steering. The written specs and philosophy made that handoff seamless. Full write-up: docs/KIRO_USAGE.md in the repo.
 
 **Technical stack:**
 - Backend: Python 3.11, FastAPI 0.115, Pydantic v2, Hypothesis 6.x, Pytest 8.x
 - Frontend: React 18, TypeScript strict mode, Vite 5, custom design system
 - Verification: deterministic differential testing, property-based testing (Hypothesis), controlled mutation testing
-- 111 tests all passing, TypeScript strict mode clean, production build successful
+- 114 tests all passing, TypeScript strict mode clean, production build successful; CI on every push
 
 ## Challenges
 
@@ -56,10 +62,10 @@ The demonstration is executable end-to-end: no scripted results, no fake verific
 ## Accomplishments
 
 - 26 differential scenarios: 26/26 match without mutations; targeted mutations cause detected divergences
-- 111 tests passing: 39 API workflow, 36 legacy engine, 12 differential, 15 mutation lab, 9 property-based
+- 114 tests passing: 42 API workflow, 36 legacy engine, 12 differential, 15 mutation lab, 9 property-based
 - 7 mutations with real execution effects; all 7 detected by the differential suite
 - Complete Kiro artifact set: 7 spec groups, 5 steering files, 4 hooks
-- Full 7-screen React application built to production quality
+- Full 7-screen React application, deployed publicly with per-visitor session isolation, so many judges can inject mutations at once without seeing each other's
 
 ## What We Learned
 
@@ -81,5 +87,6 @@ Python, FastAPI, Pydantic, Hypothesis, Pytest, React, TypeScript, Vite, Kiro
 
 ## Links
 - Repository: https://github.com/LightLLM/ghostterminal-cloud
-- Demo: (URL pending deployment)
-- Video: (URL pending recording)
+- Live app: https://ghostterminal-three.vercel.app (no login required)
+- API: https://ghostterminal-api-production.up.railway.app/docs
+- Video: (add YouTube URL after recording)

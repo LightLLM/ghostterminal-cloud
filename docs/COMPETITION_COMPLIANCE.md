@@ -1,32 +1,25 @@
 # Competition Compliance — Kiroween 2026
 
-**Source:** kiroween.devpost.com (search results, 2026-11-24)
-**Competition:** Kiroween 2026
-**Category:** Resurrection
+**Category:** Resurrection (a simulated 1988 inventory terminal brought back, and its business rules proven to survive modernization)
+**Deadline:** December 4, 2026, 2:00 PM PT
+**Checked:** 2026-12-02 against the official challenge page requirements
 
-> Note: The official rules page (kiroween.devpost.com/rules) returned HTTP 403 during automated fetch. Requirements below are sourced from search result snippets from devpost.com and dev.to/brian_mk/decoding-kiroween.
+| # | Requirement | Evidence | Status |
+|---|---|---|---|
+| 1 | Built during the Submission Period (Oct 30 – Dec 4, 2026) | First commit `dabd6bc` on 2026-11-29 | ✅ |
+| 2 | New project (not Kiroween 2025 or earlier) | Built from an empty repository | ✅ |
+| 3 | Working software application that uses Kiro | Live app + API; Kiro specs, steering and hooks drove development | ✅ |
+| 4 | Public GitHub repository | https://github.com/LightLLM/ghostterminal-cloud (public) | ✅ |
+| 5 | Open source license detectable in the About section | MIT `LICENSE` at root, detected by GitHub | ✅ |
+| 6 | `/.kiro` at repo root showing specs, hooks, steering, **not** in `.gitignore` | `.kiro/specs` (7), `.kiro/steering` (5), `.kiro/hooks` (4), all tracked | ✅ |
+| 7 | All source, assets and instructions needed to run | `backend/`, `frontend/`, README Quick Start, docs/DEPLOYMENT.md | ✅ |
+| 8 | URL to working app (credentials if needed) | https://ghostterminal-three.vercel.app — no login required | ✅ |
+| 9 | Text description of features and functionality | docs/DEVPOST_SUBMISSION.md | ✅ draft |
+| 10 | Demo video < 3 min, public on YouTube, no copyrighted music | Script: docs/DEMO_SCRIPT.md | ⏳ to record |
+| 11 | Write-up on how Kiro was used | docs/KIRO_USAGE.md (specs vs vibe coding, steering strategy, hooks loop, PBT, timeline) | ✅ |
 
-| # | Requirement | Evidence | Status | Action Needed |
-|---|---|---|---|---|
-| 1 | Project must be built during submission period (Oct 30 – Dec 4, 2026) | Repo initialized from empty on 2026-11-24, within the period | ✅ Compliant | Confirm first commit timestamp |
-| 2 | Only new projects eligible (no Kiroween 2025 carryovers) | Built from scratch, confirmed empty repo at start | ✅ Compliant | None |
-| 3 | Must use Kiro genuinely | 7 spec groups, 5 steering files, 4 hooks, entire codebase built through Kiro autonomous session | ✅ Compliant | See docs/KIRO_USAGE.md |
-| 4 | Must submit to Resurrection category | Product resurrects PHANTOM-9000 legacy industrial terminal | ✅ Aligned | User submits via Devpost |
-| 5 | Public repository required | Repo at github.com/LightLLM/ghostterminal | ⚠ Pending | User must push and confirm public |
-| 6 | OSI-approved open source license | MIT License included in root LICENSE file | ✅ Compliant | None |
-| 7 | Demo video under 3 minutes | Demo script prepared (docs/DEMO_SCRIPT.md) | ⚠ Pending | User records video |
-| 8 | Working software application | Backend + frontend functional; full guided demo | ✅ Compliant | Deployment URL pending |
-| 9 | .kiro/ directory present | .kiro/steering/, .kiro/hooks/, .kiro/specs/ all present | ✅ Compliant | None |
-| 10 | Submission deadline Dec 4, 2026 2:00 PM PT | Current date Nov 24 — 10 days remaining | ✅ Within window | Submit before deadline |
+## Remaining actions
 
-## Discrepancies from Prompt
-
-The prompt states a "December 3, 2026" target submission date. The official search results show the deadline as "December 4, 2026 (2:00 pm Pacific Time)." Building to Dec 4 as the actual deadline. No conflict with Dec 3 as a soft target.
-
-## Remaining Actions (User Required)
-
-1. Push repository to github.com/LightLLM/ghostterminal (set visibility to public)
-2. Deploy backend + frontend (free tier: Railway, Render, or Fly.io for backend; Vercel/Netlify for frontend)
-3. Record demo video (≤3 min, see docs/DEMO_SCRIPT.md)
-4. Complete Devpost submission form using docs/DEVPOST_SUBMISSION.md draft
-5. Submit before December 4, 2026 2:00 PM PT
+1. Record and upload the demo video (public YouTube, under 3 minutes).
+2. Submit on Devpost using docs/DEVPOST_SUBMISSION.md, selecting the Resurrection category.
+3. Optional: Social Blitz (#KiroweenHackathon26 post) and Bonus Blog post, both during the Submission Period.

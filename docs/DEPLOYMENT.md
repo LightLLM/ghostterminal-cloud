@@ -1,5 +1,7 @@
 # Deployment Guide
 
+> **Current live deployment:** UI https://ghostterminal-three.vercel.app (Vercel project `ghostterminal`) · API https://ghostterminal-api-production.up.railway.app (Railway service `ghostterminal-api`). Redeploy: `railway up --service ghostterminal-api` in `backend/`; `vercel deploy --prod --build-env VITE_API_BASE=<api-url>` in `frontend/`.
+
 ## Local Development
 
 ### Backend

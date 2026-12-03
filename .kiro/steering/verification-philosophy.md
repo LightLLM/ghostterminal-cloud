@@ -34,6 +34,9 @@ inclusion: always
 - Error category (insufficient_stock / invalid_item / invalid_location / invalid_quantity)
 - Item quantity after operation
 - Total inventory (transfer conservation)
+- Item location after operation (detects lost transfers)
+- Transaction-record count (counts only; IDs stay normalized)
+- Reconciliation accepted count vs. legacy accepted transactions (R012)
 
 ## What it explicitly excludes (documented normalization)
 - Exact transaction IDs (sequential counters differ between engines)

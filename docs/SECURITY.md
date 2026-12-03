@@ -25,14 +25,14 @@ GhostTerminal is a public demo application for a hackathon. It processes only sy
 
 ### State Isolation
 - Verification scenarios create fresh, independent engine instances per run — a mutated engine state cannot leak into another scenario
-- The mutation flag set is process-global for the demo; in multi-user deployment, sessions would require per-session engine instances (documented limitation)
+- Interactive engines and the active-mutation set are per visitor session (`X-Session-Id`, validated against `^[A-Za-z0-9_-]{8,64}$`; anything else falls back to the default session). The mutation set is bound through a `ContextVar`, so one visitor's mutation can never change another visitor's execution. Sessions are capped at 500 (LRU)
 
 ### CORS
 - Currently permissive (`*`) for the demo. For public deployment, restrict `allow_origins` to the frontend host.
 
 ## Known Limitations
 
-1. **Demo session isolation:** The interactive legacy/modern engines in `main.py` are session-scoped singletons. In a multi-user deployment, one visitor's commands could affect another's interactive session. Verification runs are isolated; interactive sessions are not.
+1. **Session ids are not authentication:** a session id is an isolation key, not a secret credential. Anyone who obtains a tab's id could drive that session (there is no private data in it).
 2. **CORS permissive:** tighten before public deployment.
 3. **No rate limiting:** a public deployment should add request rate limits.
 

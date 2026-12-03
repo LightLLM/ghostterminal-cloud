@@ -85,4 +85,4 @@ Mutations are detected ONLY through actual differential execution. The verificat
 | M006 (duplicate tx not recorded) | S026 | 1 scenario diverges: transaction count 2 vs 1 |
 | M007 (reconciliation omission) | S019 | 1 scenario diverges: reported accepted count 1 vs 2 |
 
-**All 7 mutations are detected by the differential suite (verified 2026-12-02, 111/111 tests passing).**
+**All 7 mutations are detected by the differential suite (verified 2026-12-02, 114/114 tests passing).**

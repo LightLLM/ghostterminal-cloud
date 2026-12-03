@@ -45,8 +45,8 @@ export default function MirrorWorld() {
         </div>
 
         <p style={{ fontSize: '12px', color: 'var(--text-secondary)', lineHeight: '1.6' }}>
-          Runs all 25 scenarios on independent legacy and modern engines.
-          Compares accepted/rejected outcomes, error categories, and item quantities.
+          Runs all 26 scenarios on independent legacy and modern engines.
+          Compares outcomes, error categories, quantities, locations, transaction counts and reconciliation totals.
         </p>
 
         <button

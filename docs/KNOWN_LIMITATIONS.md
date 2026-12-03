@@ -6,7 +6,7 @@
 
 2. ~~M006 undetected by the scenario suite~~ **CLOSED (2026-12-03).** The differential engine now compares transaction record counts; scenario S026 executes consecutive identical receives. Detected (legacy records 2, modern records 1).
 
-3. **Interactive session state is a singleton.** The demo legacy and modern engines are process-global. Concurrent visitors share interactive state. Verification scenarios are properly isolated (fresh engines per scenario).
+3. ~~Interactive session state is a singleton~~ **CLOSED (2026-12-03).** Each browser tab sends an `X-Session-Id`; the API keeps separate engines and a separate active-mutation set per session. **Remaining:** sessions live in memory, so they reset when the server restarts, and at most 500 are kept (least-recently-used evicted). Requests without a session id share one default session.
 
 4. **Fingerprints are not equivalence proofs.** Matching SHA-256 fingerprints demonstrate matching serialized results for the executed scenario suite only. They are not formal verification or certification.
 
@@ -24,6 +24,3 @@
 
 10. **Single dataset.** One 15-item fixture. Real verification would version and test multiple datasets.
 
-## Competition
-
-11. **Cloud deployment pending.** Railway and Vercel configs are in place; full deployment requires the authorized push (see docs/DEPLOYMENT.md).
