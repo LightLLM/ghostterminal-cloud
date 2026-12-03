@@ -10,7 +10,7 @@ import type {
   VerificationReport,
 } from '../types/api'
 
-const BASE = ''  // proxied through Vite to localhost:8000
+const BASE = (import.meta as { env?: { VITE_API_BASE?: string } }).env?.VITE_API_BASE ?? ''  // proxied in dev, absolute in prod
 
 async function request<T>(
   path: string,

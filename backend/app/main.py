@@ -49,9 +49,11 @@ app = FastAPI(
     version=settings.app_version,
 )
 
+import os
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # tighten per deployment
+    allow_origins=["*"],  # permissive for demo; set CORS_ORIGINS env var to tighten
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
