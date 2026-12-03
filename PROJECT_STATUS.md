@@ -1,13 +1,13 @@
 # GhostTerminal Project Status
 
-**Last updated:** 2026-12-02
+**Last updated:** 2026-12-03 (post full-workflow test audit)
 **Version:** 1.0.0
 **Competition:** Kiroween 2026 — Resurrection category
 **Deadline:** December 4, 2026, 2:00 PM PT
 
 ## Overall Status: CONDITIONALLY READY
 
-All core functionality implemented, tested, and verified. Remaining items are user actions (deployment, video, submission).
+All core functionality implemented, fully tested (111/111), and verified end-to-end over live HTTP. Remaining items are user actions (cloud deploy, video, submission).
 
 ---
 
@@ -15,48 +15,50 @@ All core functionality implemented, tested, and verified. Remaining items are us
 
 | Component | Status | Notes |
 |---|---|---|
-| Legacy engine (PHANTOM-9000) | ✅ Complete | 12 rules, fixed-width records, deterministic |
+| Legacy engine (PHANTOM-9000) | ✅ Complete | 12 rules, frozen baseline |
 | Modern engine | ✅ Complete | Independent Pydantic implementation |
 | Differential verification | ✅ Complete | 26 scenarios, 26/26 match clean |
-| Mutation lab | ✅ Complete | 7 mutations, 7 detected by suite |
-| Property-based tests | ✅ Complete | Properties A/B/C/D/G, 100 examples |
-| Counterexamples | ✅ Complete | Deterministic templates, reproduction steps |
-| Behavioural fingerprints | ✅ Complete | SHA-256 of canonical state |
-| Business rule catalogue | ✅ Complete | 12 rules with full traceability |
-| FastAPI backend | ✅ Complete | 14 endpoints, allowlisted mutations |
-| React frontend | ✅ Complete | 7 screens, TS strict, prod build passing |
-| Kiro specs (7) | ✅ Complete | .kiro/specs/* |
-| Kiro steering (5) | ✅ Complete | .kiro/steering/* |
-| Kiro hooks (4) | ✅ Complete | .kiro/hooks/* |
+| Mutation lab | ✅ Complete | **7/7 mutations detected** by suite |
+| Property-based tests | ✅ Complete | Properties A/B/C/D/G |
+| Counterexamples | ✅ Complete | Reproduction steps, business impact |
+| Behavioural fingerprints | ✅ Complete | SHA-256 canonical state |
+| Business rule catalogue | ✅ Complete | 12 rules, full traceability |
+| FastAPI backend | ✅ Complete | 25 routes, live HTTP verified |
+| React frontend | ✅ Complete | 7 screens, prod build passing |
+| Kiro specs/steering/hooks | ✅ Complete | 7 / 5 / 4 |
 | Documentation | ✅ Complete | 12 docs |
-| CI (GitHub Actions) | ✅ Complete | 3 jobs: tests, build, verification |
-| Git repository | ✅ Pushed | github.com/LightLLM/ghostterminal-cloud (**currently private — must be made public**) |
-| Deployment | ⏳ Pending | Requires user authorization + hosting |
-| Demo video | ⏳ Pending | User records per docs/DEMO_SCRIPT.md |
-| Devpost submission | ⏳ Pending | Draft ready in docs/DEVPOST_SUBMISSION.md |
+| CI (GitHub Actions) | ✅ Complete | 3 jobs |
+| Git repository | ✅ Pushed | github.com/LightLLM/ghostterminal-cloud |
+| Cloud deployment | ⏳ Pending | Railway/Vercel configs ready; deploy blocked on service auth |
+| Demo video | ⏳ Pending | Script ready (docs/DEMO_SCRIPT.md) |
+| Devpost submission | ⏳ Pending | Draft ready (docs/DEVPOST_SUBMISSION.md) |
 
-## Test Summary (verified 2026-12-02)
+## Test Summary (verified 2026-12-03)
 
-- **111/111 backend tests passing** (39 API workflow + 36 legacy + 12 differential + 15 mutation + 9 property-based)
-- TypeScript strict mode: 0 errors
+- **111/111 backend tests passing**
+- TypeScript strict: 0 errors
 - Vite production build: success
-- API end-to-end: verified (legacy commands, verification, mutation M001 detection + counterexample, rules, report generation)
+- Live HTTP smoke test: health, legacy accept/reject, clean 26/26, **each of the 7 mutations detected**, counterexample for M001 (rule R001), post-clear 26/26, report generation, invalid mutation ID rejected (400)
 
-## Mutation Metrics (actual)
+## 2026-12-03 Audit — Defects Found and Fixed
 
-- Total mutations: 7 (M001–M007)
-- Detected by differential suite: 7 of 7 (M001–M007)
-- Undetected by suite: 0
-- Invalid/rejected IDs: any non-allowlisted ID → HTTP 400
+1. **M004 no-op mutation** — duplicate location assignment defeated the mutation flag. Fixed; differential engine now compares item location.
+2. **M006/M007 undetectable by suite** — differential engine now compares transaction counts and reconciliation totals. Both detected (M006 via new scenario S026).
+3. **Validation rejections unrecorded by modern engine** — broke count parity. Fixed with `record_validation_rejection`.
+4. **M001 detection list included S012** (never diverges; exact-boundary issue is legitimate). Corrected to S003 + S013.
+5. **Deprecations** — FastAPI `on_event` → lifespan; Pydantic `class Config` → `SettingsConfigDict`.
+
+## Mutation Metrics (actual, live-verified)
+
+- Total: 7 — **all 7 detected** by the 26-scenario differential suite
+- Divergent scenario counts: M001:3, M002:5, M003:5, M004:1, M005:4, M006:1, M007:1
 
 ## Remaining User Actions
 
-1. **Make the GitHub repo public** — `LightLLM/ghostterminal-cloud` is private; judges can't see it until it's public
-2. **Deploy** — suggested: Render/Railway (backend), Vercel/Netlify (frontend)
-3. **Record demo video** — ≤3 minutes, follow docs/DEMO_SCRIPT.md
-4. **Devpost submission** — use docs/DEVPOST_SUBMISSION.md draft
-5. **Submit before Dec 4, 2026, 2:00 PM PT**
+1. Cloud deploy (`deploy.ps1`; or Railway + Vercel dashboards)
+2. Record demo video (≤3 min)
+3. Devpost submission before Dec 4, 2:00 PM PT
 
 ## Known Limitations
 
-See docs/KNOWN_LIMITATIONS.md — single-location model, singleton session state, fingerprint semantics, bounded property tests.
+See docs/KNOWN_LIMITATIONS.md — singleton interactive session, fingerprint semantics, bounded property tests, count-based reconciliation comparison.
