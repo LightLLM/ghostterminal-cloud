@@ -4,9 +4,10 @@
 
 [![Kiroween 2026](https://img.shields.io/badge/Kiroween-2026-8B5CF6)](https://kiroween.devpost.com)
 [![Category: Resurrection](https://img.shields.io/badge/Category-Resurrection-4ADE80)](https://kiroween.devpost.com)
+[![Tests: 63/63](https://img.shields.io/badge/tests-63%2F63-brightgreen)](backend/tests)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
 
-GhostTerminal is a software modernization and behavioural verification platform. It resurrects a simulated 1988-era industrial inventory terminal (PHANTOM-9000) and verifies — through actual differential execution — that an independently modernized implementation preserves every critical business rule.
+GhostTerminal is a software modernization and behavioural verification platform. It resurrects a simulated 1988-era industrial inventory terminal (the **PHANTOM-9000**) and verifies — through actual differential execution — that an independently modernized implementation preserves every critical business rule.
 
 ---
 
@@ -19,112 +20,91 @@ Organizations replacing legacy software routinely lose undocumented business rul
 GhostTerminal provides an interactive, end-to-end workflow:
 
 ```
-Legacy Terminal  →  Soul Scanner  →  Modern Engine  →  Differential Verification
-       ↓                 ↓                  ↓                     ↓
-  PHANTOM-9000      12 business        Independent          25 scenarios,
-  green-screen       rules with         Pydantic            fingerprints,
-   terminal         traceability        engine              counterexamples
-                                            ↓
-                                   Ghost Hunter
-                                   7 mutations,
-                                 real detection,
-                                  evidence report
+PHANTOM-9000          Soul Scanner          Modern Engine        Mirror World
+(legacy terminal)  →  (12 extracted   →     (independent     →   (25 differential
+ green-screen          business rules         Pydantic v2          scenarios,
+ terminal)             w/ traceability)        engine)              fingerprints)
+                                                                      |
+                          Evidence Report  ←  Ghost Hunter  ←────────┘
+                          (JSON + SHA-256)    (7 controlled mutations,
+                                              real divergence detection)
 ```
+
+---
 
 ## Quick Start
 
-### Backend
+### Prerequisites
+
+- **Python 3.11+** (check: `python --version`)
+- **Node.js 20+** (check: `node --version`)
+- Git
+
+### 1. Clone the Repository
 
 ```bash
-cd backend
-python -m venv .venv
-.venv\Scripts\activate        # Windows
-# source .venv/bin/activate   # macOS/Linux
-
-pip install -r requirements.txt
-uvicorn app.main:app --reload --port 8000
+git clone https://github.com/LightLLM/ghostterminal-cloud.git
+cd ghostterminal-cloud
 ```
 
-Health check: http://localhost:8000/health
+### 2. Start the Backend
 
-### Frontend
+**Windows (PowerShell):**
+```powershell
+cd backend
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+.venv\Scripts\uvicorn app.main:app --reload --port 8001
+```
 
+**macOS / Linux:**
+```bash
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload --port 8001
+```
+
+Verify the backend is up:
+```bash
+curl http://localhost:8001/health
+# {"status":"ok","version":"1.0.0","fixture_version":"1.0.0","active_mutations":[]}
+```
+
+Interactive API docs: http://localhost:8001/docs
+
+### 3. Start the Frontend
+
+**In a new terminal:**
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
 
-App: http://localhost:5173
+Open: **http://localhost:5173**
 
-### Run Tests
+The Vite dev server proxies `/api` and `/health` to the backend on port 8001 (see `frontend/vite.config.ts`).
+
+### 4. Run the Test Suite
 
 ```bash
 cd backend
 pytest -v
 ```
 
-Expected: 63 tests, all passing.
+**Expected result: 63 passed.**
 
-### Production Build
+| Suite | File | Tests |
+|---|---|---|
+| Legacy engine rules (R001–R012) | `tests/test_legacy_engine.py` | 34 |
+| Differential verification | `tests/test_differential.py` | 7 |
+| Mutation laboratory | `tests/test_mutation_lab.py` | 13 |
+| Property-based (Hypothesis) | `tests/test_property_based.py` | 9 |
 
-```bash
-cd frontend
-npm run build
-```
-
----
-
-## Screens
-
-| Screen | Description |
-|---|---|
-| ☠ Resurrection Chamber | Entry, guided 90-second demo, system status |
-| 👻 The Ghost | PHANTOM-9000 green-screen terminal with command history |
-| 🔍 Soul Scanner | Business rule catalogue with source-to-test traceability |
-| ⚗ Resurrection Lab | Modern inventory engine with typed operations |
-| 🪞 Mirror World | Side-by-side differential verification with counterexamples |
-| 🎯 Ghost Hunter | Controlled mutation injection and regression detection |
-| 📋 Verification Report | Evidence export (JSON + SHA-256) |
-
----
-
-## Architecture
-
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
-
-**Key design constraints:**
-- The legacy engine is **frozen** — never modified to conceal modern defects
-- The modern engine **does not import** from the legacy module
-- Mutations affect **real execution**, never metadata
-- Mutation IDs are **allowlisted** (M001–M007 only)
-- Verification uses **fresh state** per scenario
-- Fingerprints prove serialized result equivalence for the executed suite — **not universal equivalence**
-
----
-
-## Business Rules
-
-12 rules extracted from the PHANTOM-9000 source, each traceable to source function, test, and Kiro requirement:
-
-| Rule | Title |
-|---|---|
-| R001 | Inventory cannot become negative |
-| R002 | Unknown inventory items are rejected |
-| R003 | Transfer quantities must not exceed available stock |
-| R004 | Invalid locations are rejected |
-| R005 | Internal transfers conserve total inventory |
-| R006 | Duplicate transactions are independently recorded |
-| R007 | Rejected transactions preserve business state |
-| R008 | Receiving inventory increases stock correctly |
-| R009 | Issuing inventory decreases stock correctly |
-| R010 | Transaction identifiers follow the sequential contract |
-| R011 | Invalid numeric quantities are rejected |
-| R012 | Reconciliation matches transaction log |
-
----
-
-## Reproduce Verification
+### 5. Reproduce the Verification Result
 
 ```bash
 cd backend
@@ -143,61 +123,159 @@ print(f'Total: {report.total_scenarios}, Matched: {report.matched_scenarios}, Di
 "
 ```
 
-Expected output: `Total: 25, Matched: 25, Diverged: 0`
+**Expected output:** `Total: 25, Matched: 25, Diverged: 0`
+
+### 6. Reproduce a Mutation Detection
+
+```bash
+cd backend
+pytest tests/test_differential.py::test_mutation_m001_causes_divergence tests/test_mutation_lab.py::test_m001_allows_negative_stock -v
+```
+
+These tests activate M001 (remove insufficient-stock protection), prove the modern engine accepts an over-issue, and prove the differential suite detects the divergence — then deactivate the mutation.
+
+### 7. Production Build (Frontend)
+
+```bash
+cd frontend
+npm run build   # TypeScript strict + Vite production build
+```
+
+---
+
+## The 90-Second Demo (What You'll See)
+
+1. **☠ Resurrection Chamber** — the problem, the guided 7-step tour
+2. **👻 The Ghost** — the PHANTOM-9000 green-screen terminal. Try `INV ISSU BOLT-M12 9999 A1` — rejected with *INSUFFICIENT STOCK* (rule R001)
+3. **🔍 Soul Scanner** — 12 business rules, each traced to legacy source function, Kiro requirement, and test
+4. **⚗ Resurrection Lab** — the modern engine; the same over-issue is correctly rejected
+5. **🪞 Mirror World** — run differential verification: 25/25 scenarios match, fingerprints match
+6. **🎯 Ghost Hunter** — activate mutation **M001**, verify: the divergence is detected, with a counterexample showing initial state, both results, violated rule, business impact, and reproduction steps. Restore, verify again: 25/25.
+7. **📋 Verification Report** — generate and download the JSON evidence report with SHA-256 hash
+
+---
+
+## What's in the Repository
+
+```
+backend/
+  app/legacy/            PHANTOM-9000 reference engine (FROZEN — the oracle)
+  app/modern/            Independent modern engine (Pydantic v2)
+  app/verification/      Differential engine, mutation lab, rules, counterexamples
+  fixtures/              15-item inventory dataset, 25-scenario suite
+  tests/                 63 tests (4 suites)
+frontend/
+  src/components/        7 screens (Chamber, Ghost, Scanner, Lab, Mirror, Hunter, Report)
+  src/api/               Typed API client
+.kiro/
+  specs/                 7 spec groups (requirements/design/tasks)
+  steering/              5 steering files
+  hooks/                 4 agent hooks
+docs/                    12 documentation files
+.github/workflows/       CI (tests, typecheck, build, verification gate)
+```
+
+---
+
+## Business Rules (R001–R012)
+
+| Rule | Title | Test |
+|---|---|---|
+| R001 | Inventory cannot become negative | `test_r001_insufficient_stock` |
+| R002 | Unknown inventory items are rejected | `test_r002_unknown_item` |
+| R003 | Transfer quantities must not exceed stock | `test_r003_transfer_insufficient` |
+| R004 | Invalid locations are rejected | `test_r004_invalid_location` |
+| R005 | Internal transfers conserve inventory | `test_r005_transfer_conserves` |
+| R006 | Duplicate transactions get unique IDs | `test_r006_duplicate_transactions` |
+| R007 | Rejected transactions preserve state | `test_r007_rejection_preserves_state` |
+| R008 | Receiving increases stock correctly | `test_r008_receive_increases` |
+| R009 | Issuing decreases stock correctly | `test_r009_issue_decreases` |
+| R010 | Transaction IDs follow the sequential contract | `test_r010_tx_id_format` |
+| R011 | Invalid numeric quantities are rejected | `test_r011_invalid_quantity` |
+| R012 | Reconciliation matches the transaction log | `test_r012_reconciliation` |
+
+## Mutations (M001–M007)
+
+| ID | Defect | Detected |
+|---|---|---|
+| M001 | Remove insufficient-stock protection | ✅ S003 |
+| M002 | Issue adds instead of subtracts | ✅ S002 |
+| M003 | Off-by-one decrement | ✅ S002 |
+| M004 | Transfer conservation defect | ⚠ Potentially equivalent (single-location model) |
+| M005 | State change after rejection | ✅ S017 |
+| M006 | Duplicate transaction not recorded | ⚠ Unit test only |
+| M007 | Reconciliation omits a transaction | ✅ S019 |
+
+**Detected: 5 of 7 by the differential suite.** Gaps are documented honestly — see [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md).
 
 ---
 
 ## How Kiro Was Used
 
-GhostTerminal was built entirely using Kiro:
-- **7 spec groups** (requirements → design → tasks)
-- **5 steering files** (architecture, tech, verification philosophy, coding standards, product vision)
-- **4 agent hooks** (guard legacy baseline, run differential on modern change, run mutation tests on verification change, collect failure evidence)
-- **Autonomous implementation** of both engines, all tests, frontend, and documentation
+GhostTerminal was built entirely in Kiro:
 
-See [docs/KIRO_USAGE.md](docs/KIRO_USAGE.md) for the full audit trail.
+- **7 spec groups** — requirements with WHEN/SHALL acceptance criteria, design docs, tracked tasks (`.kiro/specs/`)
+- **5 steering files** — architecture, tech stack, verification philosophy, coding standards, product vision (`.kiro/steering/`)
+- **4 agent hooks** — guard the frozen legacy baseline, run differential tests when the modern engine changes, run mutation tests when verification logic changes, collect failure evidence (`.kiro/hooks/`)
+- **Autonomous implementation** — both engines, all 63 tests, the 7-screen frontend, and all documentation
+
+Full audit trail: [docs/KIRO_USAGE.md](docs/KIRO_USAGE.md)
 
 ---
 
 ## What It Demonstrates
 
-✅ Legacy terminal genuinely works (PHANTOM-9000 commands)
-✅ Modern engine independently implements the same rules
-✅ Identical transactions execute on both engines
-✅ 25/25 scenarios match without mutations
-✅ Business rules traceable from source → requirement → test → mutation
-✅ 7 controlled mutations change real modern-engine behaviour
-✅ Differential verification detects M001/M002/M003/M005/M007
+✅ Legacy terminal genuinely works (PHANTOM-9000 command set)
+✅ Modern engine independently implements the same 12 rules
+✅ 25/25 differential scenarios match without mutations
+✅ Rules traceable: source → requirement → test → mutation
+✅ Mutations change real execution; detection is observational, never metadata-based
 ✅ Counterexamples include reproduction steps and business impact
-✅ Reports export as SHA-256-signed JSON
+✅ Reports export as SHA-256-hashed JSON
 
 ## What It Does NOT Claim
 
-- Matching fingerprints are not formal equivalence proofs
-- Property-based tests (100 examples) are not exhaustive verification
+- Matching fingerprints are **not** formal equivalence proofs — they prove matching serialized results for the executed suite only
+- Property-based tests (100 examples per property) are **not** exhaustive verification
 - No connection to real industrial equipment or customer data
-- M004 and M006 have partial detection gaps (documented)
+- No regulatory, safety, or compliance certification
+
+---
+
+## Deployment
+
+Configuration files are included for:
+- **Railway** (backend): `backend/railway.json`, `backend/nixpacks.toml`, `backend/Procfile`
+- **Render** (backend): root `render.yaml`
+- **Vercel** (frontend): `frontend/vercel.json`
+
+One-command deploy script: `./deploy.ps1` (requires `railway login` and `vercel login`)
+
+Full guide: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
 
 ---
 
 ## Documentation
 
-| Document | Purpose |
+| Doc | Purpose |
 |---|---|
-| [ARCHITECTURE.md](docs/ARCHITECTURE.md) | System design and component overview |
-| [BUSINESS_RULES.md](docs/BUSINESS_RULES.md) | Full rule catalogue |
-| [VERIFICATION_CONTRACT.md](docs/VERIFICATION_CONTRACT.md) | What is compared, what is excluded |
-| [MUTATION_LAB.md](docs/MUTATION_LAB.md) | Mutation specs and detection results |
-| [KIRO_USAGE.md](docs/KIRO_USAGE.md) | Genuine Kiro usage evidence |
-| [SECURITY.md](docs/SECURITY.md) | Security model and controls |
-| [KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md) | Honest technical gaps |
-| [COMPETITION_COMPLIANCE.md](docs/COMPETITION_COMPLIANCE.md) | Kiroween 2026 requirements |
-| [DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) | Video recording guide |
+| [ARCHITECTURE](docs/ARCHITECTURE.md) | Components, pipeline, API reference |
+| [BUSINESS_RULES](docs/BUSINESS_RULES.md) | The 12-rule catalogue |
+| [VERIFICATION_CONTRACT](docs/VERIFICATION_CONTRACT.md) | What is compared vs. normalized |
+| [MUTATION_LAB](docs/MUTATION_LAB.md) | Mutation specs and measured detection |
+| [KIRO_USAGE](docs/KIRO_USAGE.md) | Genuine Kiro evidence |
+| [SECURITY](docs/SECURITY.md) | Threat model and controls |
+| [KNOWN_LIMITATIONS](docs/KNOWN_LIMITATIONS.md) | Honest gaps |
+| [COMPETITION_COMPLIANCE](docs/COMPETITION_COMPLIANCE.md) | Kiroween 2026 requirements |
+| [DEMO_SCRIPT](docs/DEMO_SCRIPT.md) | Video recording guide |
+| [DEVPOST_SUBMISSION](docs/DEVPOST_SUBMISSION.md) | Submission draft |
+| [BASELINE_AUDIT](docs/BASELINE_AUDIT.md) | Build audit |
+| [DEPLOYMENT](docs/DEPLOYMENT.md) | Hosting guide |
 
 ---
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE)
 
-Built with [Kiro](https://kiro.dev) for [Kiroween 2026](https://kiroween.devpost.com).
+Built with [Kiro](https://kiro.dev) for [Kiroween 2026](https://kiroween.devpost.com) — Resurrection category.
