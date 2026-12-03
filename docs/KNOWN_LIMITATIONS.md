@@ -2,26 +2,28 @@
 
 ## Technical
 
-1. **M004 potentially equivalent in current model.** The PHANTOM-9000 uses a single-location-per-item model, so internal transfers conserve quantity by construction. M004's defect (destination credited without source debit) manifests as location-tracking divergence, which the quantity-based comparison does not observe. A multi-location inventory model would make M004 fully detectable.
+1. ~~M004 potentially equivalent in current model~~ **CLOSED (2026-12-03).** M004 now genuinely breaks location tracking, and the differential engine compares the affected item's location. Detected by S014.
 
-2. **M006 undetected by the scenario suite.** Consecutive duplicate operations produce identical final state; only the transaction log length differs. The unit test `test_r006_duplicate_transactions` detects it; extending the differential comparison to transaction counts would close this gap.
+2. ~~M006 undetected by the scenario suite~~ **CLOSED (2026-12-03).** The differential engine now compares transaction record counts; scenario S026 executes consecutive identical receives. Detected (legacy records 2, modern records 1).
 
 3. **Interactive session state is a singleton.** The demo legacy and modern engines are process-global. Concurrent visitors share interactive state. Verification scenarios are properly isolated (fresh engines per scenario).
 
-4. **Fingerprints are not equivalence proofs.** Matching SHA-256 fingerprints demonstrate matching serialized results for the executed scenario suite only. They are not formal verification, certification, or a digital signature.
+4. **Fingerprints are not equivalence proofs.** Matching SHA-256 fingerprints demonstrate matching serialized results for the executed scenario suite only. They are not formal verification or certification.
 
 5. **Property-based tests are bounded.** Hypothesis runs 100 examples per property (50 for replay). This is not exhaustive testing.
 
-6. **Error classification relies on message content.** The error category classifier matches keywords in rejection messages. A modernization that changes wording could be misclassified as an unknown-category divergence. The categories themselves (insufficient_stock, etc.) are stable.
+6. **Error classification relies on message content.** The error category classifier matches keywords in rejection messages. A modernization that changed wording without changing semantics could be misclassified as unknown-category divergence. The categories themselves (insufficient_stock, invalid_item, invalid_location, invalid_quantity) are stable.
+
+7. **Reconciliation comparison is count-based.** The differential engine compares accepted-transaction counts. A mutation that altered reconciliation *content* without changing counts would not be detected by this check.
 
 ## Product
 
-7. **Simulated legacy system.** The PHANTOM-9000 is fictional. No real industrial equipment or customer data is involved.
+8. **Simulated legacy system.** The PHANTOM-9000 is fictional. No real industrial equipment or customer data is involved.
 
-8. **No real legacy adapters.** Real modernization would require adapters for actual legacy systems (mainframe emulators, flat-file readers, database bridges).
+9. **No real legacy adapters.** Real modernization would require adapters for actual legacy systems (mainframe emulators, flat-file readers, database bridges).
 
-9. **Single dataset.** One 15-item fixture. Real verification would version and test multiple datasets.
+10. **Single dataset.** One 15-item fixture. Real verification would version and test multiple datasets.
 
 ## Competition
 
-10. **Deployment not yet live.** Public deployment requires user authorization and a hosting target.
+11. **Cloud deployment pending.** Railway and Vercel configs are in place; full deployment requires the authorized push (see docs/DEPLOYMENT.md).

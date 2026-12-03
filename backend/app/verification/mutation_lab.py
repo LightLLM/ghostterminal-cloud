@@ -33,7 +33,7 @@ MUTATIONS: dict[str, MutationSpec] = {
             "The warehouse could record negative inventory, allowing items "
             "to be issued that do not physically exist."
         ),
-        detected_by_scenarios=["S003", "S012", "S013"],
+        detected_by_scenarios=["S003", "S013"],
     ),
     "M002": MutationSpec(
         id="M002",
@@ -66,15 +66,15 @@ MUTATIONS: dict[str, MutationSpec] = {
     "M004": MutationSpec(
         id="M004",
         name="Credit Transfer Destination Without Debiting Source",
-        description="Transfer records the new location without enforcing conservation.",
+        description="Transfer records the transaction but never updates the item's location — the source bay is never released.",
         affected_rule="R005",
         affected_method="ModernEngine.transfer",
-        expected_behaviour="Total inventory is unchanged after an internal transfer.",
-        mutated_behaviour="In this simplified model the quantity is unchanged (conservation holds); "
-                          "this mutation tests that the location is updated correctly.",
+        expected_behaviour="After a transfer the item's location is the destination; quantity is conserved.",
+        mutated_behaviour="The item's location remains at the source; the destination is credited on paper only.",
         business_consequence=(
-            "While the single-location model means total inventory is conserved, "
-            "incorrect location tracking means goods cannot be physically located."
+            "Warehouse staff physically move the goods but the system still "
+            "records them at the old bay. Goods become unlocatable, and "
+            "pick-path optimisation sends workers to empty racks."
         ),
         detected_by_scenarios=["S014"],
     ),
@@ -104,7 +104,7 @@ MUTATIONS: dict[str, MutationSpec] = {
             "Duplicate shipments or receipts may not be audited, making "
             "discrepancy detection impossible."
         ),
-        detected_by_scenarios=["S020"],
+        detected_by_scenarios=["S026"],
     ),
     "M007": MutationSpec(
         id="M007",

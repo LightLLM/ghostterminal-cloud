@@ -140,6 +140,65 @@ def test_m005_modifies_state_on_rejection(modern_with_fixtures):
 
 
 # ------------------------------------------------------------------ #
+#  M004: Transfer does not update location                            #
+# ------------------------------------------------------------------ #
+
+def test_m004_location_not_updated(modern_with_fixtures):
+    from app.modern.engine import activate_mutation
+    activate_mutation("M004")
+    m = modern_with_fixtures
+    result = m.transfer(TransferRequest(
+        item_id="BOLT-M12", quantity=100, location_from="A1", location_to="B4"
+    ))
+    assert result.success, "M004 should still accept the transfer"
+    # Quantity conserved...
+    assert m.items["BOLT-M12"].quantity == 500
+    # ...but the location was never updated (source never released)
+    assert m.items["BOLT-M12"].location == "A1", (
+        "M004 must leave the item at the source location"
+    )
+
+
+def test_m004_clean_engine_updates_location(modern_with_fixtures):
+    """Without M004, transfer updates the location (regression guard)."""
+    m = modern_with_fixtures
+    m.transfer(TransferRequest(
+        item_id="BOLT-M12", quantity=100, location_from="A1", location_to="B4"
+    ))
+    assert m.items["BOLT-M12"].location == "B4"
+    assert m.items["BOLT-M12"].quantity == 500
+
+
+# ------------------------------------------------------------------ #
+#  M006: Duplicate transaction not recorded                            #
+# ------------------------------------------------------------------ #
+
+def test_m006_duplicate_not_recorded(modern_with_fixtures):
+    from app.modern.engine import activate_mutation
+    activate_mutation("M006")
+    m = modern_with_fixtures
+    r1 = m.receive(ReceiveRequest(item_id="BRNG-608", quantity=10, location="B1"))
+    r2 = m.receive(ReceiveRequest(item_id="BRNG-608", quantity=10, location="B1"))
+    # Both accepted, both incremented stock twice
+    assert r1.success and r2.success
+    assert m.items["BRNG-608"].quantity == 170
+    # But only ONE transaction was recorded
+    assert len(m.transactions) == 1, (
+        f"M006 must skip the duplicate record: got {len(m.transactions)} transactions"
+    )
+    assert r1.tx_id == r2.tx_id
+
+
+def test_m006_clean_engine_records_both(modern_with_fixtures):
+    """Without M006, both duplicates are recorded (regression guard)."""
+    m = modern_with_fixtures
+    r1 = m.receive(ReceiveRequest(item_id="BRNG-608", quantity=10, location="B1"))
+    r2 = m.receive(ReceiveRequest(item_id="BRNG-608", quantity=10, location="B1"))
+    assert len(m.transactions) == 2
+    assert r1.tx_id != r2.tx_id
+
+
+# ------------------------------------------------------------------ #
 #  M007: Exclude transaction from reconciliation                      #
 # ------------------------------------------------------------------ #
 

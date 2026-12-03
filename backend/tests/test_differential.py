@@ -27,13 +27,13 @@ def diff_engine():
 
 
 def test_all_scenarios_match(diff_engine):
-    """All 25 scenarios must match without mutations active."""
+    """All 26 scenarios must match without mutations active."""
     engine, scenarios = diff_engine
     report = engine.run_scenarios(scenarios)
     diverged = [s.scenario_id for s in report.scenarios if s.diverged]
     assert not diverged, f"Unexpected divergence in scenarios: {diverged}"
-    assert report.total_scenarios == 25
-    assert report.matched_scenarios == 25
+    assert report.total_scenarios == 26
+    assert report.matched_scenarios == 26
 
 
 def test_fingerprints_match_on_clean_fixture():
@@ -97,6 +97,91 @@ def test_mutation_m005_causes_divergence(diff_engine):
         assert result.diverged, "M005 must be detected: state changed after rejection"
     finally:
         deactivate_mutation("M005")
+
+
+def test_mutation_m003_causes_divergence(diff_engine):
+    """M003 must cause divergence: quantity off by one after issue."""
+    from app.modern.engine import activate_mutation, deactivate_mutation
+
+    engine, scenarios = diff_engine
+    s002 = next(s for s in scenarios if s["id"] == "S002")
+
+    activate_mutation("M003")
+    try:
+        result = engine.run_scenario(s002)
+        assert result.diverged, "M003 must be detected by S002 (off-by-one quantity)"
+        div = result.operations[0]
+        assert div.legacy_qty_after == 450
+        assert div.modern_qty_after == 451
+    finally:
+        deactivate_mutation("M003")
+
+
+def test_mutation_m004_causes_divergence(diff_engine):
+    """M004 must cause divergence: item location not updated by transfer."""
+    from app.modern.engine import activate_mutation, deactivate_mutation
+
+    engine, scenarios = diff_engine
+    s014 = next(s for s in scenarios if s["id"] == "S014")
+
+    activate_mutation("M004")
+    try:
+        result = engine.run_scenario(s014)
+        assert result.diverged, "M004 must be detected by S014 (location mismatch)"
+    finally:
+        deactivate_mutation("M004")
+
+
+def test_mutation_m006_causes_divergence(diff_engine):
+    """M006 must cause divergence: duplicate transaction not recorded."""
+    from app.modern.engine import activate_mutation, deactivate_mutation
+
+    engine, scenarios = diff_engine
+    s026 = next(s for s in scenarios if s["id"] == "S026")
+
+    activate_mutation("M006")
+    try:
+        result = engine.run_scenario(s026)
+        assert result.diverged, "M006 must be detected by S026 (transaction count mismatch)"
+        assert result.first_divergence_idx == 1
+    finally:
+        deactivate_mutation("M006")
+
+
+def test_mutation_m007_causes_divergence(diff_engine):
+    """M007 must cause divergence: reconciliation omits an accepted transaction."""
+    from app.modern.engine import activate_mutation, deactivate_mutation
+
+    engine, scenarios = diff_engine
+    s019 = next(s for s in scenarios if s["id"] == "S019")
+
+    activate_mutation("M007")
+    try:
+        result = engine.run_scenario(s019)
+        assert result.diverged, "M007 must be detected by S019 (reconciliation mismatch)"
+        assert any("Reconciliation mismatch" in v for v in result.invariant_violations)
+    finally:
+        deactivate_mutation("M007")
+
+
+def test_all_seven_mutations_detected(diff_engine):
+    """Every mutation M001–M007 must be detected by its designated scenario."""
+    from app.modern.engine import activate_mutation, deactivate_mutation
+    from app.verification.mutation_lab import MUTATIONS
+
+    engine, scenarios = diff_engine
+    by_id = {s["id"]: s for s in scenarios}
+
+    for mid, spec in MUTATIONS.items():
+        activate_mutation(mid)
+        try:
+            for sid in spec.detected_by_scenarios:
+                result = engine.run_scenario(by_id[sid])
+                assert result.diverged, (
+                    f"{mid} must be detected by {sid}"
+                )
+        finally:
+            deactivate_mutation(mid)
 
 
 def test_no_negative_quantities_without_mutation(diff_engine):

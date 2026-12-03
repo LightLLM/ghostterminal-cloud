@@ -1,5 +1,5 @@
 """Application configuration via environment variables."""
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 from pathlib import Path
 
 
@@ -24,9 +24,10 @@ class Settings(BaseSettings):
     verification_timeout_seconds: int = 60
     hypothesis_max_examples: int = 100
 
-    class Config:
-        env_file = ".env"
-        env_file_encoding = "utf-8"
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+    )
 
 
 settings = Settings()

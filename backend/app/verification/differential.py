@@ -36,9 +36,11 @@ from ..modern.models import (
     AdjustRequest,
     IssueRequest,
     OperationResult,
+    OperationType,
     ReceiveRequest,
     TransferRequest,
 )
+from pydantic import ValidationError
 
 
 # ------------------------------------------------------------------ #
@@ -183,8 +185,28 @@ def execute_on_modern(engine: ModernEngine, command: str) -> OperationResult:
             return engine.transfer(req)
         elif isinstance(req, AdjustRequest):
             return engine.adjust(req)
+    except ValidationError:
+        # Pydantic validation failure (invalid quantity) — record the
+        # rejection so the transaction count matches the legacy engine,
+        # which records every rejection (R011 + R010 contract).
+        op_map = {
+            "RECV": OperationType.RECV,
+            "ISSU": OperationType.ISSU,
+            "TRNF": OperationType.TRNF,
+            "ADJT": OperationType.ADJT,
+        }
+        op = op_map.get(sub)
+        if len(tokens) >= 3 and op is not None:
+            engine.record_validation_rejection(
+                op, tokens[2], "INVALID QUANTITY"
+            )
+        return OperationResult(
+            success=False,
+            message="REJECTED: INVALID QUANTITY",
+            reject_reason="invalid_quantity",
+        )
     except Exception as e:
-        # Pydantic validation errors indicate invalid input
+        # Unexpected engine failure
         return OperationResult(
             success=False,
             message=f"VALIDATION ERROR: {str(e)[:100]}",
@@ -276,7 +298,7 @@ class DifferentialEngine:
         outcome_match = leg_norm["accepted"] == mod_norm["accepted"]
         error_match = leg_norm["error_category"] == mod_norm["error_category"]
 
-        # Compare quantities for the affected item
+        # Compare quantities and location for the affected item
         tokens = command.strip().upper().split()
         item_id = None
         if len(tokens) >= 3 and tokens[0] == "INV" and tokens[1] in ("RECV", "ISSU", "TRNF", "ADJT"):
@@ -285,15 +307,27 @@ class DifferentialEngine:
         leg_qty = None
         mod_qty = None
         qty_match = None
+        leg_loc = None
+        mod_loc = None
+        loc_match = None
         if item_id:
             leg_item = legacy.state.items.get(item_id)
             mod_item = modern.items.get(item_id)
             if leg_item:
                 leg_qty = leg_item.quantity
+                leg_loc = leg_item.location
             if mod_item:
                 mod_qty = mod_item.quantity
+                mod_loc = mod_item.location
             if leg_qty is not None and mod_qty is not None:
                 qty_match = leg_qty == mod_qty
+            if leg_loc is not None and mod_loc is not None:
+                loc_match = leg_loc == mod_loc
+
+        # Compare transaction record counts (detects M006)
+        leg_tx_count = len(legacy.state.transactions)
+        mod_tx_count = len(modern.transactions)
+        tx_count_match = leg_tx_count == mod_tx_count
 
         # Determine divergence
         diverged = not outcome_match
@@ -307,6 +341,16 @@ class DifferentialEngine:
             diverged = True
             divergence_reason = (
                 f"Quantity mismatch: legacy={leg_qty}, modern={mod_qty}"
+            )
+        elif loc_match is False:
+            diverged = True
+            divergence_reason = (
+                f"Location mismatch: legacy={leg_loc}, modern={mod_loc}"
+            )
+        elif not tx_count_match:
+            diverged = True
+            divergence_reason = (
+                f"Transaction count mismatch: legacy={leg_tx_count}, modern={mod_tx_count}"
             )
         elif not error_match and not leg_norm["accepted"]:
             # Different error categories — flag as divergence
@@ -351,8 +395,29 @@ class DifferentialEngine:
 
         # Check business invariants
         result.invariant_violations = self._check_invariants(legacy, modern)
+
+        # R012: If reconciliation was requested, compare the modern
+        # engine's reported accepted count with the legacy engine's
+        # actual accepted transaction count (detects M007).
+        ran_rcn = any(
+            op["command"].strip().upper().startswith("RCN")
+            for op in scenario.get("operations", [])
+        )
+        if ran_rcn:
+            leg_ok = sum(
+                1 for t in legacy.state.transactions if t.status == "OK"
+            )
+            mod_rcn = modern.reconcile()
+            if mod_rcn.accepted != leg_ok:
+                result.invariant_violations.append(
+                    f"Reconciliation mismatch: legacy accepted {leg_ok}, "
+                    f"modern reports {mod_rcn.accepted}"
+                )
+
         if result.invariant_violations and not result.diverged:
             result.diverged = True
+            if result.first_divergence_idx is None:
+                result.first_divergence_idx = len(result.operations) - 1
 
         # Fingerprints
         result.legacy_fingerprint = legacy.snapshot_fingerprint()

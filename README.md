@@ -4,7 +4,7 @@
 
 [![Kiroween 2026](https://img.shields.io/badge/Kiroween-2026-8B5CF6)](https://kiroween.devpost.com)
 [![Category: Resurrection](https://img.shields.io/badge/Category-Resurrection-4ADE80)](https://kiroween.devpost.com)
-[![Tests: 63/63](https://img.shields.io/badge/tests-63%2F63-brightgreen)](backend/tests)
+[![Tests: 111/111](https://img.shields.io/badge/tests-111%2F111-brightgreen)](backend/tests)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
 
 GhostTerminal is a software modernization and behavioural verification platform. It resurrects a simulated 1988-era industrial inventory terminal (the **PHANTOM-9000**) and verifies — through actual differential execution — that an independently modernized implementation preserves every critical business rule.
@@ -21,7 +21,7 @@ GhostTerminal provides an interactive, end-to-end workflow:
 
 ```
 PHANTOM-9000          Soul Scanner          Modern Engine        Mirror World
-(legacy terminal)  →  (12 extracted   →     (independent     →   (25 differential
+(legacy terminal)  →  (12 extracted   →     (independent     →   (26 differential
  green-screen          business rules         Pydantic v2          scenarios,
  terminal)             w/ traceability)        engine)              fingerprints)
                                                                       |
@@ -95,13 +95,14 @@ cd backend
 pytest -v
 ```
 
-**Expected result: 63 passed.**
+**Expected result: 111 passed.**
 
 | Suite | File | Tests |
 |---|---|---|
-| Legacy engine rules (R001–R012) | `tests/test_legacy_engine.py` | 34 |
-| Differential verification | `tests/test_differential.py` | 7 |
-| Mutation laboratory | `tests/test_mutation_lab.py` | 13 |
+| API workflows (end-to-end) | `tests/test_api_workflows.py` | 39 |
+| Legacy engine rules (R001–R012) | `tests/test_legacy_engine.py` | 36 |
+| Differential verification | `tests/test_differential.py` | 12 |
+| Mutation laboratory | `tests/test_mutation_lab.py` | 15 |
 | Property-based (Hypothesis) | `tests/test_property_based.py` | 9 |
 
 ### 5. Reproduce the Verification Result
@@ -123,7 +124,7 @@ print(f'Total: {report.total_scenarios}, Matched: {report.matched_scenarios}, Di
 "
 ```
 
-**Expected output:** `Total: 25, Matched: 25, Diverged: 0`
+**Expected output:** `Total: 26, Matched: 26, Diverged: 0`
 
 ### 6. Reproduce a Mutation Detection
 
@@ -149,8 +150,8 @@ npm run build   # TypeScript strict + Vite production build
 2. **👻 The Ghost** — the PHANTOM-9000 green-screen terminal. Try `INV ISSU BOLT-M12 9999 A1` — rejected with *INSUFFICIENT STOCK* (rule R001)
 3. **🔍 Soul Scanner** — 12 business rules, each traced to legacy source function, Kiro requirement, and test
 4. **⚗ Resurrection Lab** — the modern engine; the same over-issue is correctly rejected
-5. **🪞 Mirror World** — run differential verification: 25/25 scenarios match, fingerprints match
-6. **🎯 Ghost Hunter** — activate mutation **M001**, verify: the divergence is detected, with a counterexample showing initial state, both results, violated rule, business impact, and reproduction steps. Restore, verify again: 25/25.
+5. **🪞 Mirror World** — run differential verification: 26/26 scenarios match, fingerprints match
+6. **🎯 Ghost Hunter** — activate mutation **M001**, verify: the divergence is detected, with a counterexample showing initial state, both results, violated rule, business impact, and reproduction steps. Restore, verify again: 26/26.
 7. **📋 Verification Report** — generate and download the JSON evidence report with SHA-256 hash
 
 ---
@@ -162,8 +163,8 @@ backend/
   app/legacy/            PHANTOM-9000 reference engine (FROZEN — the oracle)
   app/modern/            Independent modern engine (Pydantic v2)
   app/verification/      Differential engine, mutation lab, rules, counterexamples
-  fixtures/              15-item inventory dataset, 25-scenario suite
-  tests/                 63 tests (4 suites)
+  fixtures/              15-item inventory dataset, 26-scenario suite
+  tests/                 111 tests (5 suites)
 frontend/
   src/components/        7 screens (Chamber, Ghost, Scanner, Lab, Mirror, Hunter, Report)
   src/api/               Typed API client
@@ -198,15 +199,15 @@ docs/                    12 documentation files
 
 | ID | Defect | Detected |
 |---|---|---|
-| M001 | Remove insufficient-stock protection | ✅ S003 |
-| M002 | Issue adds instead of subtracts | ✅ S002 |
-| M003 | Off-by-one decrement | ✅ S002 |
-| M004 | Transfer conservation defect | ⚠ Potentially equivalent (single-location model) |
-| M005 | State change after rejection | ✅ S017 |
-| M006 | Duplicate transaction not recorded | ⚠ Unit test only |
-| M007 | Reconciliation omits a transaction | ✅ S019 |
+| M001 | Remove insufficient-stock protection | ✅ 3 divergent scenarios |
+| M002 | Issue adds instead of subtracts | ✅ 5 divergent scenarios |
+| M003 | Off-by-one decrement | ✅ 5 divergent scenarios |
+| M004 | Location never updated on transfer | ✅ 1 divergent scenario |
+| M005 | State change after rejection | ✅ 4 divergent scenarios |
+| M006 | Duplicate transaction not recorded | ✅ 1 divergent scenario |
+| M007 | Reconciliation omits a transaction | ✅ 1 divergent scenario |
 
-**Detected: 5 of 7 by the differential suite.** Gaps are documented honestly — see [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md).
+**Detected: 7 of 7 by the 26-scenario differential suite.** Verified 2026-12-02 (111/111 tests passing).
 
 ---
 
@@ -217,7 +218,7 @@ GhostTerminal was built entirely in Kiro:
 - **7 spec groups** — requirements with WHEN/SHALL acceptance criteria, design docs, tracked tasks (`.kiro/specs/`)
 - **5 steering files** — architecture, tech stack, verification philosophy, coding standards, product vision (`.kiro/steering/`)
 - **4 agent hooks** — guard the frozen legacy baseline, run differential tests when the modern engine changes, run mutation tests when verification logic changes, collect failure evidence (`.kiro/hooks/`)
-- **Autonomous implementation** — both engines, all 63 tests, the 7-screen frontend, and all documentation
+- **Autonomous implementation** — both engines, all 111 tests, the 7-screen frontend, and all documentation
 
 Full audit trail: [docs/KIRO_USAGE.md](docs/KIRO_USAGE.md)
 
@@ -227,7 +228,7 @@ Full audit trail: [docs/KIRO_USAGE.md](docs/KIRO_USAGE.md)
 
 ✅ Legacy terminal genuinely works (PHANTOM-9000 command set)
 ✅ Modern engine independently implements the same 12 rules
-✅ 25/25 differential scenarios match without mutations
+✅ 26/26 differential scenarios match without mutations
 ✅ Rules traceable: source → requirement → test → mutation
 ✅ Mutations change real execution; detection is observational, never metadata-based
 ✅ Counterexamples include reproduction steps and business impact

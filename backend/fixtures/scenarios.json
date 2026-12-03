@@ -233,6 +233,16 @@
         {"command": "INV ADJT BOLT-M12 0"}
       ],
       "expected_outcome": "accepted"
+    },
+    {
+      "id": "S026",
+      "description": "Repeated identical transactions — independently recorded (R006)",
+      "rules": ["R006", "R010"],
+      "operations": [
+        {"command": "INV RECV BRNG-608 10 B1"},
+        {"command": "INV RECV BRNG-608 10 B1"}
+      ],
+      "expected_outcome": "both_accepted_two_tx"
     }
   ]
 }

@@ -60,7 +60,7 @@ GhostTerminal was built entirely using Kiro's autonomous development capabilitie
 ### Phase 3 — Legacy Engine Implementation
 - Implemented PHANTOM-9000 from scratch: `INV RECV/ISSU/TRNF/ADJT`, `TXN HIST/SHOW`, `RCN CHECK`
 - 15-item synthetic industrial fixture dataset
-- 25-scenario suite covering all rule categories
+- 26-scenario suite covering all rule categories
 
 ### Phase 4 — Modern Engine
 - Independent Pydantic-typed implementation
@@ -90,19 +90,20 @@ GhostTerminal was built entirely using Kiro's autonomous development capabilitie
 ### Phase 9 — Documentation
 - Full docs suite: ARCHITECTURE, BUSINESS_RULES, VERIFICATION_CONTRACT, MUTATION_LAB, SECURITY, KNOWN_LIMITATIONS, KIRO_USAGE, BASELINE_AUDIT, COMPETITION_COMPLIANCE, DEVPOST_SUBMISSION, DEMO_SCRIPT
 
-## Actual Test Counts (verified 2026-11-24)
+## Actual Test Counts (verified 2026-12-02)
 
 | Suite | Tests | Result |
 |---|---|---|
-| Legacy engine (R001–R012) | 34 | ✅ All pass |
-| Differential (25 scenarios + mutations) | 7 | ✅ All pass |
-| Mutation lab (activation, detection, isolation) | 13 | ✅ All pass |
+| API workflows (end-to-end) | 39 | ✅ All pass |
+| Legacy engine (R001–R012) | 36 | ✅ All pass |
+| Differential (26 scenarios + mutations) | 12 | ✅ All pass |
+| Mutation lab (activation, detection, isolation) | 15 | ✅ All pass |
 | Property-based (Properties A/B/C/D/G) | 9 | ✅ All pass |
-| **Total** | **63** | **✅ 63 pass** |
+| **Total** | **111** | **✅ 111 pass** |
 
 ## Human Review Decisions
 
 - Decision to use allowlisted mutations (not generic code execution) for security
 - Decision not to use external AI APIs for counterexample generation (deterministic templates instead)
-- Decision to document M004 and M006 as partially undetected rather than inventing false detection
+- Decision to close the M004/M006/M007 detection gaps by strengthening the differential comparison (location, transaction count, reconciliation) rather than weakening mutations or inventing detection metrics
 - Architecture decision: single-location model matches legacy PHANTOM-9000 contract (not a limitation to fix by changing legacy)

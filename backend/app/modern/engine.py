@@ -203,12 +203,15 @@ class ModernEngine:
 
         # R005: Conserve total inventory
         qty_before = item.quantity
-        # M004: Credit destination without debiting source (bug: quantity increases)
+        # M004: Credit destination without debiting source.
+        # Correct behaviour: the item's location moves to the destination
+        # (source bay is released). M004: location tracking is broken —
+        # the item is credited at the destination but never released from
+        # the source, so the location field is left stale.
         if "M004" not in _active_mutations:
-            pass  # quantity stays the same (single-location model)
-        # else: same, but we signal the mutation is active through metadata
+            item.location = req.location_to.upper()
+        # else: BUG — location stays at source; destination credited, source never released
 
-        item.location = req.location_to.upper()
         tx = self._record_tx(OperationType.TRNF, item_id, req.quantity,
                              req.location_from, req.location_to, TransactionStatus.OK)
         return OperationResult(
@@ -244,6 +247,18 @@ class ModernEngine:
             quantity_before=qty_before,
             quantity_after=item.quantity,
         )
+
+    def record_validation_rejection(
+        self, operation: OperationType, item_id: str, reason: str
+    ) -> None:
+        """Record a rejection caused by request validation failure (R011).
+
+        The legacy engine records a rejection transaction for invalid
+        quantities; the modern engine must do the same so transaction
+        record counts remain comparable.
+        """
+        self._record_tx(operation, item_id.upper(), 0, None, None,
+                        TransactionStatus.REJECT, reason[:30])
 
     # ------------------------------------------------------------------ #
     #  Query operations                                                    #

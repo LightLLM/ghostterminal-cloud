@@ -19,7 +19,9 @@ Endpoints:
   /api/report/generate       — Generate verification evidence report
 """
 import json
+import os
 import uuid
+from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
 from typing import Optional
@@ -43,13 +45,20 @@ from .verification.differential import DifferentialEngine
 from .verification.mutation_lab import MutationLab, MUTATIONS
 from .verification.counterexample import explain_divergence
 
+
+@asynccontextmanager
+async def _lifespan(_: FastAPI):
+    _load_fixtures()
+    _reset_engines()
+    yield
+
+
 app = FastAPI(
     title="GhostTerminal API",
     description="Bring dead software back to life. Prove its soul survived.",
     version=settings.app_version,
+    lifespan=_lifespan,
 )
-
-import os
 
 app.add_middleware(
     CORSMiddleware,
@@ -88,12 +97,6 @@ def _reset_engines():
     _legacy_engine.load_fixture(_fixture_data)
     _modern_engine = ModernEngine()
     _modern_engine.load_fixture(_fixture_data)
-
-
-@app.on_event("startup")
-async def startup():
-    _load_fixtures()
-    _reset_engines()
 
 
 # ------------------------------------------------------------------ #

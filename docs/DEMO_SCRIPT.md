@@ -80,7 +80,7 @@
 **Action:** Click "Restore All" to clear mutations
 **Navigate to:** Mirror World
 **Action:** Click "RUN VERIFICATION" again
-**Show:** 25/25 matched
+**Show:** 26/26 matched
 
 **Navigate to:** Verification Report
 **Action:** Click "GENERATE REPORT" then "DOWNLOAD JSON"

@@ -54,7 +54,7 @@ Otherwise the scenario is **matched**.
 
 ## Scenario Suite
 
-25 scenarios (S001–S025) covering:
+26 scenarios (S001–S026) covering:
 - Normal receive/issue (S001, S002)
 - Insufficient stock (S003)
 - Unknown items (S004, S005)
@@ -77,10 +77,12 @@ Mutations are detected ONLY through actual differential execution. The verificat
 
 | Mutation | Detected by | Mechanism |
 |---|---|---|
-| M001 (remove insufficient-stock protection) | S003, S012, S013 | Modern accepts over-issue; quantity diverges negative |
-| M002 (add instead of subtract) | S002, S018, S023 | Quantity after issue diverges upward |
-| M003 (off-by-one decrement) | S002, S018 | Quantity differs by 1 |
-| M004 (transfer conservation defect) | S014 | Limited detectability in single-location model — flagged as potentially equivalent |
-| M005 (state change on rejection) | S003, S013, S017 | Quantity changes after a rejection |
-| M006 (duplicate tx not recorded) | S020 | Transaction count diverges |
-| M007 (reconciliation omission) | S019 | Reconciliation undercounts |
+| M001 (remove insufficient-stock protection) | S003, S013 | 3 scenarios diverge: modern accepts over-issues; stock goes negative |
+| M002 (add instead of subtract) | S002, S018, S023 | 5 scenarios diverge: quantity after issue diverges upward |
+| M003 (off-by-one decrement) | S002, S018 | 5 scenarios diverge: quantity differs by 1 |
+| M004 (location never updated on transfer) | S014 | 1 scenario diverges: item location mismatch (A1 vs B4) |
+| M005 (state change on rejection) | S003, S013, S017 | 4 scenarios diverge: quantity changes after a rejection |
+| M006 (duplicate tx not recorded) | S026 | 1 scenario diverges: transaction count 2 vs 1 |
+| M007 (reconciliation omission) | S019 | 1 scenario diverges: reported accepted count 1 vs 2 |
+
+**All 7 mutations are detected by the differential suite (verified 2026-12-02, 111/111 tests passing).**
